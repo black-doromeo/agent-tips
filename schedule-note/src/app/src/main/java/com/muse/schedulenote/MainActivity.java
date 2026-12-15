@@ -39,7 +39,7 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
     private EditText input;
-    private TextView recentView;
+    private LinearLayout recentBox;
     private TextView summaryView;
     private LinearLayout listBox;
     private SharedPreferences prefs;
@@ -123,9 +123,9 @@ public class MainActivity extends Activity {
         titleRow.addView(manageBtn, new LinearLayout.LayoutParams(-2, dp(28)));
         root.addView(titleRow, new LinearLayout.LayoutParams(-1, dp(32)));
         subView = text("아래 입력창에 막 적어주세요. AI 비서가 읽고 캘린더·체크리스트에 정리할게요.", 10.5f, SUB, false);
-        subView.setPadding(0, dp(2), 0, 0);
-        subView.setLineSpacing(0, 1.15f);
-        root.addView(subView);
+        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(-1, -2);
+        subLp.topMargin = dp(4);
+        root.addView(subView, subLp);
 
         // 처리 중 표식: 입력 직후부터 정리 완료까지 위에 떠서 무반응으로 보이지 않게
         pendingBox = new LinearLayout(this);
@@ -139,21 +139,27 @@ public class MainActivity extends Activity {
 
         // 체크리스트 섹션 (상단)
         TextView listTitle = sectionHeader("✅ 체크리스트");
-        listTitle.setPadding(0, dp(12), 0, 0);
-        root.addView(listTitle);
+        LinearLayout.LayoutParams ltLp = new LinearLayout.LayoutParams(-1, dp(20));
+        ltLp.topMargin = dp(12);
+        root.addView(listTitle, ltLp);
         summaryView = text("", 10.5f, SUB, false);
-        summaryView.setPadding(0, dp(2), 0, dp(6));
-        root.addView(summaryView);
+        summaryView.setGravity(Gravity.CENTER_VERTICAL);
+        summaryView.setMaxLines(1);
+        summaryView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams sumLp = new LinearLayout.LayoutParams(-1, dp(16));
+        sumLp.topMargin = dp(2); sumLp.bottomMargin = dp(4);
+        root.addView(summaryView, sumLp);
         listBox = new LinearLayout(this);
         listBox.setOrientation(LinearLayout.VERTICAL);
         root.addView(listBox);
 
         TextView recentTitle = sectionHeader("🕘 최근 맡긴 내용");
-        recentTitle.setPadding(0, dp(12), 0, dp(4));
-        root.addView(recentTitle);
-        recentView = text("", 10.5f, 0xFF334155, false);
-        recentView.setLineSpacing(0, 1.25f);
-        root.addView(recentView);
+        LinearLayout.LayoutParams rtLp = new LinearLayout.LayoutParams(-1, dp(20));
+        rtLp.topMargin = dp(12); rtLp.bottomMargin = dp(4);
+        root.addView(recentTitle, rtLp);
+        recentBox = new LinearLayout(this);
+        recentBox.setOrientation(LinearLayout.VERTICAL);
+        root.addView(recentBox);
 
         scrollView = new ScrollView(this);
         scrollView.addView(root);
@@ -162,7 +168,7 @@ public class MainActivity extends Activity {
         // 하단 고정 입력 바: 엄지 위치, 키보드가 올라오면 adjustResize로 키보드 바로 위에 붙음
         LinearLayout inputBar = new LinearLayout(this);
         inputBar.setOrientation(LinearLayout.HORIZONTAL);
-        inputBar.setGravity(Gravity.BOTTOM);
+        inputBar.setGravity(Gravity.CENTER_VERTICAL);
         inputBar.setPadding(dp(14), dp(8), dp(14), dp(10));
         inputBar.setBackgroundColor(Color.WHITE);
         input = new EditText(this);
@@ -178,7 +184,9 @@ public class MainActivity extends Activity {
         inputBg.setCornerRadius(dp(14));
         inputBg.setStroke(dp(1), INPUT_BORDER);
         input.setBackground(inputBg);
-        input.setPadding(dp(12), dp(9), dp(12), dp(9));
+        input.setPadding(dp(12), 0, dp(12), 0);
+        input.setIncludeFontPadding(false);
+        input.setMinHeight(dp(48));
         String draft = prefs.getString("draft", "");
         if (!draft.isEmpty()) input.setText(draft);
         input.addTextChangedListener(new TextWatcher() {
@@ -186,10 +194,12 @@ public class MainActivity extends Activity {
             public void onTextChanged(CharSequence s, int a, int b2, int c) {}
             public void afterTextChanged(Editable s) { prefs.edit().putString("draft", s.toString()).apply(); }
         });
-        inputBar.addView(input, new LinearLayout.LayoutParams(0, -2, 1f));
+        inputBar.addView(input, new LinearLayout.LayoutParams(0, dp(48), 1f));
         Button save = new Button(this);
         save.setText("맡기기"); save.setTextSize(15);
         save.setTextColor(Color.WHITE); save.setTypeface(Typeface.DEFAULT_BOLD);
+        save.setIncludeFontPadding(false); save.setMinWidth(0); save.setMinHeight(0);
+        save.setPadding(0, 0, 0, 0); save.setStateListAnimator(null);
         GradientDrawable saveBg = new GradientDrawable();
         saveBg.setColor(ACCENT); saveBg.setCornerRadius(dp(14));
         save.setBackground(saveBg);
@@ -316,7 +326,7 @@ public class MainActivity extends Activity {
             banner.setBackground(bg);
             banner.setPadding(dp(10), dp(8), dp(10), dp(8));
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, -2);
-            blp.topMargin = dp(8); blp.bottomMargin = 0;
+            blp.topMargin = dp(12); blp.bottomMargin = 0;
             banner.setLayoutParams(blp);
             ProgressBar spinner = new ProgressBar(this);
             spinner.setIndeterminate(true);
@@ -326,7 +336,6 @@ public class MainActivity extends Activity {
                     : "보통 1분 안팎이면 아래 체크리스트에 정리돼요.";
             TextView tv = text("⏳ 처리 중 · " + elapsed + "\n" + o.optString("text", "") + "\n" + guide,
                     12f, ACCENT, true);
-            tv.setLineSpacing(0, 1.25f);
             tv.setPadding(dp(8), 0, 0, 0);
             banner.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
             pendingBox.addView(banner);
@@ -342,7 +351,7 @@ public class MainActivity extends Activity {
             dv.setBackground(dbg);
             dv.setPadding(dp(10), dp(8), dp(10), dp(8));
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-1, -2);
-            dlp.topMargin = dp(8); dlp.bottomMargin = 0;
+            dlp.topMargin = dp(12); dlp.bottomMargin = 0;
             dv.setLayoutParams(dlp);
             pendingBox.addView(dv);
         }
@@ -357,7 +366,6 @@ public class MainActivity extends Activity {
         manageBox.removeAllViews();
         TextView head = text("🗑 정리 탭 — 삭제할 항목을 고르세요. 삭제하면 비서 목록에서도 지워져요.", 12.5f, WARN, true);
         head.setPadding(0, dp(12), 0, dp(4));
-        head.setLineSpacing(0, 1.25f);
         manageBox.addView(head);
         JSONArray items = NoteStore.loadItems(this);
         if (items.length() == 0) manageBox.addView(text("삭제할 체크리스트 항목이 없어요.", 12f, FAINT, false));
@@ -410,7 +418,8 @@ public class MainActivity extends Activity {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0xFFDC2626); bg.setCornerRadius(dp(8));
         del.setBackground(bg);
-        del.setMinHeight(dp(38));
+        del.setIncludeFontPadding(false); del.setMinWidth(0); del.setMinHeight(0);
+        del.setPadding(0, 0, 0, 0); del.setStateListAnimator(null);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(64), dp(38));
         lp.leftMargin = dp(8);
         del.setLayoutParams(lp);
@@ -462,12 +471,18 @@ public class MainActivity extends Activity {
         TextView t = new TextView(this);
         t.setText(s); t.setTextSize(size); t.setTextColor(color);
         t.setIncludeFontPadding(false);
+        // 이모지·글자 종류마다 달라지는 폰트 패딩/줄높이가 간격을 불균일하게
+        // 만들지 않도록, 모든 텍스트의 줄높이를 글자 크기의 1.4배로 고정한다.
+        if (Build.VERSION.SDK_INT >= 28)
+            t.setLineHeight(Math.round(size * 1.4f * getResources().getDisplayMetrics().scaledDensity));
         if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
         return t;
     }
     private TextView sectionHeader(String s) {
         TextView t = text(s, 13f, ACCENT, true);
         t.setPadding(0, 0, 0, 0);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setMaxLines(1);
         return t;
     }
     private LinearLayout card() {
@@ -477,15 +492,24 @@ public class MainActivity extends Activity {
         bg.setColor(Color.WHITE); bg.setCornerRadius(dp(10));
         bg.setStroke(dp(1), CARD_BORDER);
         c.setBackground(bg);
-        c.setPadding(dp(10), dp(6), dp(10), dp(6));
+        c.setPadding(dp(10), dp(4), dp(10), dp(4));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.bottomMargin = dp(4); c.setLayoutParams(lp);
         return c;
     }
 
     private void refreshRecent() {
+        if (recentBox == null) return;
+        recentBox.removeAllViews();
         String r = prefs.getString("recent", "");
-        recentView.setText(r.isEmpty() ? "아직 맡긴 내용이 없어요." : NoteStore.formatDates(r));
+        String[] lines = r.isEmpty() ? new String[]{"아직 맡긴 내용이 없어요."}
+                : NoteStore.formatDates(r).split("\n");
+        for (int i = 0; i < lines.length; i++) {
+            TextView tv = text(lines[i], 10.5f, 0xFF334155, false);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            if (i > 0) lp.topMargin = dp(4); // 항목 사이만 4dp, 줄바꿈 줄은 고정 줄높이
+            recentBox.addView(tv, lp);
+        }
     }
 
     /** 섹션 분류: 0 오늘, 1 내일, 2 이후, 3 시간 미정, 4 확인 필요, 5 완료 */
@@ -528,21 +552,10 @@ public class MainActivity extends Activity {
         if (delegableCount > 0) sum.append(" · 🐾 맡길 수 있음 ").append(delegableCount).append("개");
         if (!groups.get(5).isEmpty()) sum.append(" · 완료 ").append(groups.get(5).size()).append("개");
         summaryView.setText(sum.toString());
-        boolean firstGroup = true;
+        // 그룹이 바뀌어도 행 사이 간격은 똑같이 4dp. 예전에는 그룹 첫 행에
+        // topMargin 4dp가 더해져 그 간격만 두 배(스크린샷 실측 22px vs 11px)였다.
         for (int g = 0; g < 6; g++) {
-            if (groups.get(g).isEmpty()) continue;
-            // 그룹 사이에는 얇은 여백만 둔다(헤더 줄·칩 없음).
-            boolean firstInGroup = true;
-            for (int idx : groups.get(g)) {
-                View card = itemCard(items.optJSONObject(idx), idx, g);
-                if (firstInGroup && !firstGroup) {
-                    LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) card.getLayoutParams();
-                    lp.topMargin = dp(4);
-                }
-                firstInGroup = false;
-                listBox.addView(card);
-            }
-            firstGroup = false;
+            for (int idx : groups.get(g)) listBox.addView(itemCard(items.optJSONObject(idx), idx, g));
         }
     }
 
@@ -551,7 +564,7 @@ public class MainActivity extends Activity {
         // 처음엔 한 줄짜리 체크박스 리스트로 전반이 한눈에 보이게.
         // 항목을 누르면 디테일(마감·상태·배지·맡기기)이 펼쳐진다.
         LinearLayout row = card();
-        row.setPadding(dp(6), dp(1), dp(8), dp(1));
+        row.setPadding(dp(6), 0, dp(8), 0);
         // 놓치지 않게: 오늘은 파란 테두리, 확인 필요는 주황 테두리+연한 배경으로 강조
         if (!done && (section == 0 || section == 4)) {
             GradientDrawable emph = new GradientDrawable();
@@ -569,16 +582,17 @@ public class MainActivity extends Activity {
         cb.setButtonTintList(ColorStateList.valueOf(done ? FAINT : ACCENT));
         cb.setPadding(0, 0, 0, 0);
         cb.setOnCheckedChangeListener((v, checked) -> toggleDone(idx, checked));
-        top.addView(cb);
+        top.addView(cb, new LinearLayout.LayoutParams(dp(30), dp(36)));
         final String fullTitle = NoteStore.formatDates(o.optString("title", ""));
         final String shortTitle = NoteStore.formatDates(NoteStore.shortTitle(o));
         TextView tv = text(shortTitle, 13f, done ? 0xFFAAAAAA : INK, true);
         tv.setMaxLines(1);
         tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tv.setPadding(dp(2), 0, 0, 0);
+        tv.setGravity(Gravity.CENTER_VERTICAL);
         if (done) tv.setPaintFlags(tv.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
         // 제목이 남은 폭만 차지하게 해 오른쪽 마감 배지 자리를 항상 확보
-        top.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
+        top.addView(tv, new LinearLayout.LayoutParams(0, dp(36), 1f));
         // 맡길 수 있는 일은 🐾, 하부계획 진행률은 n/m으로 한 줄에서 바로 보이게
         JSONArray stepsArr = o.optJSONArray("steps");
         if (!done && stepsArr != null && stepsArr.length() > 0) {
@@ -588,12 +602,12 @@ public class MainActivity extends Activity {
                 if (so != null && so.optBoolean("done", false)) sd++;
             }
             TextView prog = text(sd + "/" + stepsArr.length(), 9f, FAINT, true);
-            prog.setPadding(dp(4), 0, 0, 0);
+            prog.setPadding(dp(4), 0, 0, 0); prog.setGravity(Gravity.CENTER_VERTICAL);
             top.addView(prog);
         }
         if (!done && o.optBoolean("delegable", false)) {
             TextView paw = text("🐾", 9.5f, ACCENT, false);
-            paw.setPadding(dp(3), 0, 0, 0);
+            paw.setPadding(dp(3), 0, 0, 0); paw.setGravity(Gravity.CENTER_VERTICAL);
             top.addView(paw);
         }
         String dueBadge = dueBadgeText(o);
@@ -606,20 +620,20 @@ public class MainActivity extends Activity {
             pill.setColor(INPUT_BG); pill.setCornerRadius(dp(999));
             pill.setStroke(dp(1), CARD_BORDER);
             dueView.setBackground(pill);
-            dueView.setPadding(dp(5), dp(1), dp(5), dp(1));
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-2, -2);
+            dueView.setPadding(dp(5), 0, dp(5), 0); dueView.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-2, dp(18));
             dlp.leftMargin = dp(6);
             top.addView(dueView, dlp);
         }
         TextView chevron = text("▾", 10, ACCENT_LIGHT, false);
         chevron.setGravity(Gravity.CENTER);
         chevron.setPadding(dp(2), 0, 0, 0);
-        top.addView(chevron, new LinearLayout.LayoutParams(dp(13), -2));
-        row.addView(top);
+        top.addView(chevron, new LinearLayout.LayoutParams(dp(13), dp(36)));
+        row.addView(top, new LinearLayout.LayoutParams(-1, dp(36)));
 
         LinearLayout detail = new LinearLayout(this);
         detail.setOrientation(LinearLayout.VERTICAL);
-        detail.setPadding(dp(36), dp(2), 0, dp(8));
+        detail.setPadding(dp(36), dp(4), 0, dp(8));
         detail.setVisibility(View.GONE);
         StringBuilder meta = new StringBuilder();
         String due = o.optString("due", "");
@@ -630,7 +644,6 @@ public class MainActivity extends Activity {
         if (!status.isEmpty()) { if (meta.length() > 0) meta.append("\n"); meta.append("상태: ").append(NoteStore.formatDates(status)); }
         if (meta.length() > 0) {
             TextView mv = text(meta.toString(), 12f, done ? 0xFFBBBBBB : SUB, false);
-            mv.setLineSpacing(0, 1.25f);
             detail.addView(mv);
         }
         if (section == 4 && !done) {
@@ -641,13 +654,13 @@ public class MainActivity extends Activity {
         String next = o.optString("next", "");
         if (!next.isEmpty() && !done) {
             TextView nv = text("👉 지금 할 것: " + NoteStore.formatDates(next), 12.5f, ACCENT, true);
-            nv.setPadding(0, dp(6), 0, 0); nv.setLineSpacing(0, 1.25f);
+            nv.setPadding(0, dp(8), 0, 0);
             detail.addView(nv);
         }
         // 하부계획: 에이전트가 쪼개준 하위 단계를 체크리스트로. 각 단계 체크 가능.
         if (stepsArr != null && stepsArr.length() > 0) {
             final TextView stepsHead = text("", 12f, INK, true);
-            stepsHead.setPadding(0, dp(8), 0, dp(2));
+            stepsHead.setPadding(0, dp(8), 0, dp(4));
             detail.addView(stepsHead);
             final Runnable[] updHead = new Runnable[1];
             updHead[0] = () -> {
@@ -672,11 +685,10 @@ public class MainActivity extends Activity {
                 srow.setGravity(Gravity.CENTER_VERTICAL);
                 CheckBox scb = new CheckBox(this);
                 scb.setChecked(sdone);
-                scb.setMinWidth(dp(30)); scb.setMinHeight(dp(30));
+                scb.setMinWidth(dp(30)); scb.setMinHeight(dp(32));
                 scb.setButtonTintList(ColorStateList.valueOf(sdone ? FAINT : ACCENT));
                 scb.setPadding(0, 0, 0, 0);
                 TextView stv = text(NoteStore.formatDates(stitle), 12.5f, sdone ? 0xFFAAAAAA : INK, false);
-                stv.setLineSpacing(0, 1.2f);
                 if (sdone) stv.setPaintFlags(stv.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
                 scb.setOnCheckedChangeListener((v, checked) -> {
                     toggleSubstep(idx, si, checked);
@@ -685,9 +697,10 @@ public class MainActivity extends Activity {
                     else stv.setPaintFlags(stv.getPaintFlags() & ~Paint.STRIKE_THRU_TEXT_FLAG);
                     updHead[0].run();
                 });
-                srow.addView(scb);
+                stv.setGravity(Gravity.CENTER_VERTICAL);
+                srow.addView(scb, new LinearLayout.LayoutParams(dp(30), dp(32)));
                 srow.addView(stv, new LinearLayout.LayoutParams(0, -2, 1f));
-                detail.addView(srow);
+                detail.addView(srow, new LinearLayout.LayoutParams(-1, -2));
             }
         }
         String tip = o.optString("tip", o.optString("advice", ""));
@@ -701,7 +714,6 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
             tlp.topMargin = dp(8); tipBox.setLayoutParams(tlp);
             TextView tv2 = text("💡 " + NoteStore.formatDates(tip), 12f, SUB, false);
-            tv2.setLineSpacing(0, 1.3f);
             tipBox.addView(tv2);
             detail.addView(tipBox);
         }
@@ -717,8 +729,10 @@ public class MainActivity extends Activity {
             if (asked) btnBg.setStroke(dp(1), INPUT_BORDER);
             btn.setBackground(btnBg);
             btn.setEnabled(!asked);
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, dp(42));
-            blp.topMargin = dp(8);
+            btn.setIncludeFontPadding(false); btn.setMinWidth(0); btn.setMinHeight(0);
+            btn.setPadding(0, 0, 0, 0); btn.setStateListAnimator(null);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, dp(40));
+            blp.topMargin = dp(12);
             btn.setLayoutParams(blp);
             btn.setOnClickListener(v -> requestItem(idx));
             detail.addView(btn);

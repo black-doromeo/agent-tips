@@ -108,8 +108,8 @@ public class NoteWidgetProvider extends AppWidgetProvider {
             boolean shortDue = widthDp < 260;
             // 낮은 위젯에서는 하단 메모 바를 숨겨 항목 줄을 확보한다
             boolean hideQuickBar = heightDp < 170;
-            int chromeDp = hideQuickBar ? 46 : 86; // 패딩12*2+헤더18+4 (+메모바 8+32)
-            int rowH = Math.round(effSp * 1.32f) + 2;
+            int chromeDp = hideQuickBar ? 48 : 88; // 패딩12*2+헤더20+4 (+메모바 8+32)
+            int rowH = (int) Math.ceil(effSp * 1.4f) + 2; // includeFontPadding=false + 고정 줄높이 기준
             int fitRows = Math.max(1, (heightDp - chromeDp) / rowH);
             int showRows = Math.min(MAX_ROWS, fitRows);
             boolean overflow = display.size() > showRows;
