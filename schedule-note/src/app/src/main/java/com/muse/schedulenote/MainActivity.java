@@ -292,10 +292,13 @@ public class MainActivity extends Activity {
         }
         summaryView.setText("남은 일 " + remaining + "개 · 오늘 " + NoteStore.dateLabel(0) + " " + todayCount + "개"
                 + (groups.get(5).isEmpty() ? "" : " · 완료 " + groups.get(5).size() + "개"));
+        boolean firstGroup = true;
         for (int g = 0; g < 6; g++) {
             if (groups.get(g).isEmpty()) continue;
             TextView h = text(names[g] + "  " + groups.get(g).size() + "개", 12f, ACCENT, true);
-            h.setPadding(0, dp(g == 0 ? 1 : 7), 0, dp(3));
+            // 섹션 간격 통일: 첫 섹션만 위 여백 없이, 이후는 카드와 같은 리듬으로
+            h.setPadding(0, dp(firstGroup ? 0 : 9), 0, dp(4));
+            firstGroup = false;
             listBox.addView(h);
             for (int idx : groups.get(g)) listBox.addView(itemCard(items.optJSONObject(idx), idx));
         }
@@ -306,7 +309,7 @@ public class MainActivity extends Activity {
         // 처음엔 한 줄짜리 체크박스 리스트로 전반이 한눈에 보이게.
         // 항목을 누르면 디테일(마감·상태·배지·맡기기)이 펼쳐진다.
         LinearLayout row = card();
-        row.setPadding(dp(6), dp(1), dp(10), dp(1));
+        row.setPadding(dp(6), dp(1), dp(8), dp(1));
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -320,11 +323,29 @@ public class MainActivity extends Activity {
         TextView tv = text(NoteStore.formatDates(o.optString("title", "")), 13.5f, done ? 0xFFAAAAAA : INK, true);
         tv.setMaxLines(1);
         tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tv.setPadding(dp(2), 0, 0, 0);
         if (done) tv.setPaintFlags(tv.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
+        // 제목이 남은 폭만 차지하게 해 오른쪽 마감 배지 자리를 항상 확보
         top.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
+        String dueBadge = dueBadgeText(o);
+        TextView dueView = null;
+        if (!dueBadge.isEmpty()) {
+            dueView = text(dueBadge, 10.5f, done ? FAINT : ACCENT, true);
+            dueView.setMaxLines(1);
+            dueView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            GradientDrawable pill = new GradientDrawable();
+            pill.setColor(INPUT_BG); pill.setCornerRadius(dp(999));
+            pill.setStroke(dp(1), CARD_BORDER);
+            dueView.setBackground(pill);
+            dueView.setPadding(dp(7), dp(2), dp(7), dp(2));
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-2, -2);
+            dlp.leftMargin = dp(8);
+            top.addView(dueView, dlp);
+        }
         TextView chevron = text("▾", 12, ACCENT_LIGHT, false);
-        chevron.setPadding(dp(6), 0, 0, 0);
-        top.addView(chevron);
+        chevron.setGravity(Gravity.CENTER);
+        chevron.setPadding(dp(4), 0, 0, 0);
+        top.addView(chevron, new LinearLayout.LayoutParams(dp(16), -2));
         row.addView(top);
 
         LinearLayout detail = new LinearLayout(this);
@@ -370,7 +391,20 @@ public class MainActivity extends Activity {
         top.setOnClickListener(toggle);
         tv.setOnClickListener(toggle);
         chevron.setOnClickListener(toggle);
+        if (dueView != null) dueView.setOnClickListener(toggle);
         return row;
+    }
+
+    /** 행 오른쪽 마감 배지: 길면 요일 괄호부터 떼고, 그래도 길면 말줄임으로 축약 */
+    private String dueBadgeText(JSONObject o) {
+        String d = NoteStore.dueShort(o);
+        if (d.isEmpty()) return "";
+        float budget = Math.min(118f, getResources().getDisplayMetrics().widthPixels
+                / getResources().getDisplayMetrics().density * 0.36f);
+        if (NoteStore.textWidthDp(d, 10.5f) <= budget) return d;
+        String noWeekday = d.replaceAll("\\([일월화수목금토]\\)", "");
+        if (NoteStore.textWidthDp(noWeekday, 10.5f) <= budget) return noWeekday;
+        return NoteStore.fitText(noWeekday, budget, 10.5f);
     }
 
     private void toggleDone(int idx, boolean checked) {
