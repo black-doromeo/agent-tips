@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.SpannableString;
 import android.text.Spanned;
@@ -81,7 +82,8 @@ public class NoteWidgetProvider extends AppWidgetProvider {
         for (int id : ids) {
             Bundle opts = mgr.getAppWidgetOptions(id);
             int widthDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320);
-            int heightDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160);
+            int heightDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+            if (heightDp <= 0) heightDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160);
             if (widthDp <= 0) widthDp = 320;
             if (heightDp <= 0) heightDp = 160;
 
@@ -114,6 +116,12 @@ public class NoteWidgetProvider extends AppWidgetProvider {
             boolean overflow = display.size() > showRows;
             int itemRows = overflow ? showRows - 1 : Math.min(display.size(), showRows);
 
+            int visibleRows = Math.max(1, itemRows + (overflow ? 1 : 0));
+            int extraPerRow = 0;
+            if (!overflow) {
+                int spare = heightDp - chromeDp - visibleRows * rowH;
+                if (spare > 0) extraPerRow = Math.min(16, spare / visibleRows);
+            }
             RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_layout);
             String[] rowItemIds = new String[MAX_ROWS];
             rv.setTextViewText(R.id.widget_count,
@@ -124,13 +132,15 @@ public class NoteWidgetProvider extends AppWidgetProvider {
                     Object entry = display.get(r);
                     if (entry instanceof String) {
                         rv.setViewVisibility(ROWS[r], View.VISIBLE);
+                        if (Build.VERSION.SDK_INT >= 31) {
+                            rv.setViewLayoutWidth(CHECKS[r], 0f, TypedValue.COMPLEX_UNIT_DIP);
+                            rv.setViewLayoutHeight(ROWS[r], rowH + extraPerRow, TypedValue.COMPLEX_UNIT_DIP);
+                        }
                         rv.setTextViewText(CHECKS[r], "");
                         rv.setTextViewText(ITEMS[r], (String) entry);
                         rv.setTextViewTextSize(ITEMS[r], TypedValue.COMPLEX_UNIT_SP, fontSp - 1);
                         rv.setTextColor(ITEMS[r], Color.parseColor("#2563EB"));
-                        rv.setTextViewText(DUES[r], widthDp < 260 ? "────" : "────────");
-                        rv.setTextViewTextSize(DUES[r], TypedValue.COMPLEX_UNIT_SP, dueSp);
-                        rv.setTextColor(DUES[r], Color.parseColor("#DBEAFE"));
+                        rv.setTextViewText(DUES[r], "");
                         continue;
                     }
                     JSONObject o = (JSONObject) entry;
@@ -146,9 +156,13 @@ public class NoteWidgetProvider extends AppWidgetProvider {
                     float budget = widthDp - 26 - 24 - dueWidth;
                     String title = NoteStore.fitText(NoteStore.shortTitle(o), budget, effSp);
                     rv.setViewVisibility(ROWS[r], View.VISIBLE);
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        rv.setViewLayoutWidth(CHECKS[r], 24f, TypedValue.COMPLEX_UNIT_DIP);
+                        rv.setViewLayoutHeight(ROWS[r], rowH + extraPerRow, TypedValue.COMPLEX_UNIT_DIP);
+                    }
                     rv.setTextViewText(CHECKS[r], done ? "☑" : "☐");
                     rv.setTextViewTextSize(CHECKS[r], TypedValue.COMPLEX_UNIT_SP, fontSp + 1);
-                    rv.setTextColor(CHECKS[r], Color.parseColor(done ? "#AAAAAA" : "#2563EB"));
+                    rv.setTextColor(CHECKS[r], Color.parseColor(done ? "#A8B8CC" : "#2563EB"));
                     if (done) {
                         SpannableString ss = new SpannableString(title);
                         ss.setSpan(new StrikethroughSpan(), 0, ss.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -157,25 +171,27 @@ public class NoteWidgetProvider extends AppWidgetProvider {
                         rv.setTextViewText(ITEMS[r], title);
                     }
                     rv.setTextViewTextSize(ITEMS[r], TypedValue.COMPLEX_UNIT_SP, fontSp);
-                    rv.setTextColor(ITEMS[r], Color.parseColor(done ? "#AAAAAA" : "#17233B"));
+                    rv.setTextColor(ITEMS[r], Color.parseColor(done ? "#A8B8CC" : "#17233B"));
                     rv.setTextViewText(DUES[r], due);
                     rv.setTextViewTextSize(DUES[r], TypedValue.COMPLEX_UNIT_SP, dueSp);
-                    rv.setTextColor(DUES[r], Color.parseColor(done ? "#BBBBBB" : "#2563EB"));
+                    rv.setTextColor(DUES[r], Color.parseColor(done ? "#B9C9DE" : "#2563EB"));
                 } else if (overflow && r == itemRows) {
                     rv.setViewVisibility(ROWS[r], View.VISIBLE);
+                    if (Build.VERSION.SDK_INT >= 31)
+                        rv.setViewLayoutWidth(CHECKS[r], 0f, TypedValue.COMPLEX_UNIT_DIP);
                     rv.setTextViewText(CHECKS[r], "");
                     rv.setTextViewText(ITEMS[r], "… 외 " + (display.size() - itemRows) + "개");
                     rv.setTextViewTextSize(ITEMS[r], TypedValue.COMPLEX_UNIT_SP, fontSp);
-                    rv.setTextColor(ITEMS[r], Color.parseColor("#5B6B84"));
+                    rv.setTextColor(ITEMS[r], Color.parseColor("#7C93B8"));
                     rv.setTextViewText(DUES[r], "탭해서 전체 보기");
                     rv.setTextViewTextSize(DUES[r], TypedValue.COMPLEX_UNIT_SP, dueSp);
-                    rv.setTextColor(DUES[r], Color.parseColor("#5B6B84"));
+                    rv.setTextColor(DUES[r], Color.parseColor("#7C93B8"));
                 } else if (items.length() == 0 && r == 0) {
                     rv.setViewVisibility(ROWS[r], View.VISIBLE);
                     rv.setTextViewText(CHECKS[r], "☐");
                     rv.setTextViewText(ITEMS[r], "탭해서 일정 적기");
                     rv.setTextViewTextSize(ITEMS[r], TypedValue.COMPLEX_UNIT_SP, fontSp);
-                    rv.setTextColor(ITEMS[r], Color.parseColor("#5B6B84"));
+                    rv.setTextColor(ITEMS[r], Color.parseColor("#7C93B8"));
                     rv.setTextViewText(DUES[r], "");
                 } else {
                     rv.setViewVisibility(ROWS[r], View.GONE);
