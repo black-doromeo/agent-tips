@@ -1,1 +1,11 @@
 # agent-tips
+
+AI 에이전트에게 내 폰과 일상을 맡겨본 실전 기록. 실제로 구축하고 검증한 것만 숫자와 실패담까지 정리합니다.
+
+## phone-agent
+
+- [삼성 런처 폴더 함정: '추가'와 '선택 묶기'는 다르다](phone-agent/samsung-launcher-folder-trap.md)
+
+## 링크
+
+- X: https://x.com/Black_doromeo
