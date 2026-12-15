@@ -92,11 +92,11 @@ public class NoteWidgetProvider extends AppWidgetProvider {
             if (fontScale <= 0) fontScale = 1f;
             fontScale = Math.max(0.85f, Math.min(1.4f, fontScale));
             float baseSp;
-            if (widthDp < 220) baseSp = 12f;
-            else if (widthDp < 260) baseSp = 13f;
-            else if (items.length() <= 3 && widthDp >= 300) baseSp = 15.5f;
-            else if (items.length() <= 5) baseSp = 14.5f;
-            else baseSp = 13.5f;
+            if (widthDp < 220) baseSp = 11f;
+            else if (widthDp < 260) baseSp = 12f;
+            else if (items.length() <= 3 && widthDp >= 300) baseSp = 13.5f;
+            else if (items.length() <= 5) baseSp = 12.5f;
+            else baseSp = 12f;
             // 표시 크기 상한 = baseSp*1.15, 하한 = baseSp*0.9
             float effSp = Math.max(baseSp * 0.9f, Math.min(baseSp * 1.15f, baseSp * fontScale));
             float fontSp = effSp / fontScale;
@@ -107,8 +107,8 @@ public class NoteWidgetProvider extends AppWidgetProvider {
             boolean shortDue = widthDp < 260;
             // 낮은 위젯에서는 하단 메모 바를 숨겨 항목 줄을 확보한다
             boolean hideQuickBar = heightDp < 170;
-            int chromeDp = hideQuickBar ? 52 : 92;
-            int rowH = Math.round(effSp * 1.45f) + 4;
+            int chromeDp = hideQuickBar ? 42 : 78;
+            int rowH = Math.round(effSp * 1.32f) + 2;
             int fitRows = Math.max(1, (heightDp - chromeDp) / rowH);
             int showRows = Math.min(MAX_ROWS, fitRows);
             boolean overflow = display.size() > showRows;
@@ -127,10 +127,10 @@ public class NoteWidgetProvider extends AppWidgetProvider {
                         rv.setTextViewText(CHECKS[r], "");
                         rv.setTextViewText(ITEMS[r], (String) entry);
                         rv.setTextViewTextSize(ITEMS[r], TypedValue.COMPLEX_UNIT_SP, fontSp - 1);
-                        rv.setTextColor(ITEMS[r], Color.parseColor("#6A5ACD"));
+                        rv.setTextColor(ITEMS[r], Color.parseColor("#2563EB"));
                         rv.setTextViewText(DUES[r], widthDp < 260 ? "────" : "────────");
                         rv.setTextViewTextSize(DUES[r], TypedValue.COMPLEX_UNIT_SP, dueSp);
-                        rv.setTextColor(DUES[r], Color.parseColor("#CCCCDD"));
+                        rv.setTextColor(DUES[r], Color.parseColor("#DBEAFE"));
                         continue;
                     }
                     JSONObject o = (JSONObject) entry;
@@ -143,12 +143,12 @@ public class NoteWidgetProvider extends AppWidgetProvider {
                     // 한 줄에 들어갈 제목 글자수 계산:
                     // 위젯너비 - 좌우여백32 - 체크박스24 - 마감배지폭 - 간격8
                     float dueWidth = due.isEmpty() ? 0 : NoteStore.textWidthDp(due, effDueSp) + 8;
-                    float budget = widthDp - 32 - 24 - dueWidth;
+                    float budget = widthDp - 26 - 24 - dueWidth;
                     String title = NoteStore.fitText(NoteStore.shortTitle(o), budget, effSp);
                     rv.setViewVisibility(ROWS[r], View.VISIBLE);
                     rv.setTextViewText(CHECKS[r], done ? "☑" : "☐");
                     rv.setTextViewTextSize(CHECKS[r], TypedValue.COMPLEX_UNIT_SP, fontSp + 1);
-                    rv.setTextColor(CHECKS[r], Color.parseColor(done ? "#AAAAAA" : "#555577"));
+                    rv.setTextColor(CHECKS[r], Color.parseColor(done ? "#AAAAAA" : "#2563EB"));
                     if (done) {
                         SpannableString ss = new SpannableString(title);
                         ss.setSpan(new StrikethroughSpan(), 0, ss.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -157,25 +157,25 @@ public class NoteWidgetProvider extends AppWidgetProvider {
                         rv.setTextViewText(ITEMS[r], title);
                     }
                     rv.setTextViewTextSize(ITEMS[r], TypedValue.COMPLEX_UNIT_SP, fontSp);
-                    rv.setTextColor(ITEMS[r], Color.parseColor(done ? "#AAAAAA" : "#222244"));
+                    rv.setTextColor(ITEMS[r], Color.parseColor(done ? "#AAAAAA" : "#17233B"));
                     rv.setTextViewText(DUES[r], due);
                     rv.setTextViewTextSize(DUES[r], TypedValue.COMPLEX_UNIT_SP, dueSp);
-                    rv.setTextColor(DUES[r], Color.parseColor(done ? "#BBBBBB" : "#B05C00"));
+                    rv.setTextColor(DUES[r], Color.parseColor(done ? "#BBBBBB" : "#2563EB"));
                 } else if (overflow && r == itemRows) {
                     rv.setViewVisibility(ROWS[r], View.VISIBLE);
                     rv.setTextViewText(CHECKS[r], "");
                     rv.setTextViewText(ITEMS[r], "… 외 " + (display.size() - itemRows) + "개");
                     rv.setTextViewTextSize(ITEMS[r], TypedValue.COMPLEX_UNIT_SP, fontSp);
-                    rv.setTextColor(ITEMS[r], Color.parseColor("#8888AA"));
+                    rv.setTextColor(ITEMS[r], Color.parseColor("#5B6B84"));
                     rv.setTextViewText(DUES[r], "탭해서 전체 보기");
                     rv.setTextViewTextSize(DUES[r], TypedValue.COMPLEX_UNIT_SP, dueSp);
-                    rv.setTextColor(DUES[r], Color.parseColor("#8888AA"));
+                    rv.setTextColor(DUES[r], Color.parseColor("#5B6B84"));
                 } else if (items.length() == 0 && r == 0) {
                     rv.setViewVisibility(ROWS[r], View.VISIBLE);
                     rv.setTextViewText(CHECKS[r], "☐");
                     rv.setTextViewText(ITEMS[r], "탭해서 일정 적기");
                     rv.setTextViewTextSize(ITEMS[r], TypedValue.COMPLEX_UNIT_SP, fontSp);
-                    rv.setTextColor(ITEMS[r], Color.parseColor("#8888AA"));
+                    rv.setTextColor(ITEMS[r], Color.parseColor("#5B6B84"));
                     rv.setTextViewText(DUES[r], "");
                 } else {
                     rv.setViewVisibility(ROWS[r], View.GONE);
