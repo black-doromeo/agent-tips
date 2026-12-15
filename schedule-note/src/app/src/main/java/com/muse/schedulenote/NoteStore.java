@@ -115,7 +115,7 @@ public class NoteStore {
         if (o == null) return "";
         String due = formatDates(o.optString("due", "").trim());
         if (due.startsWith("오늘 ")) due = due.substring(3);
-        if (due.equals("오늘")) return ""; // 날짜 칩에 "오늘"로 이미 표시
+        if (due.equals("오늘")) return "오늘";
         if (due.startsWith("내일 ")) due = dateLabel(1) + " " + due.substring(3);
         if (due.equals("내일")) return dateLabel(1);
         if (due.equals("시간 미정")) return "미정";

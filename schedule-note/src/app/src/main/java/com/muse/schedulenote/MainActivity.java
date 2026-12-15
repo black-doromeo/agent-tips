@@ -56,6 +56,9 @@ public class MainActivity extends Activity {
     private static final int CARD_BORDER = 0xFFDBEAFE;
     private static final int INPUT_BG = 0xFFEFF6FF;
     private static final int INPUT_BORDER = 0xFFBFDBFE;
+    private static final int WARN = 0xFFD97706;
+    private static final int WARN_BG = 0xFFFFFBEB;
+    private static final int WARN_BORDER = 0xFFFDE68A;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -279,27 +282,31 @@ public class MainActivity extends Activity {
             listBox.addView(text("아직 체크리스트가 없어요. 아래 입력창에 막 적어 맡기면 정리해서 보여드릴게요.", 12.5f, FAINT, false));
             return;
         }
-        // 이모지 섹션 헤더 줄은 없앤다. 구분은 그룹 첫 행의 작은 날짜 칩 + 오른쪽 마감 배지로.
-        String[] chips = {"오늘", "내일", "이후", "미정", "확인", "완료"};
+        // 섹션 헤더 줄·날짜 칩은 없앤다. 구분은 오른쪽 마감 배지와 오늘/확인 강조로.
         List<List<Integer>> groups = new ArrayList<>();
         for (int g = 0; g < 6; g++) groups.add(new ArrayList<>());
-        int remaining = 0, todayCount = 0;
+        int remaining = 0, todayCount = 0, confirmCount = 0, delegableCount = 0;
         for (int i = 0; i < items.length(); i++) {
             JSONObject o = items.optJSONObject(i); if (o == null) continue;
             int g = sectionOf(o);
             groups.get(g).add(i);
             if (g != 5) remaining++;
             if (g == 0) todayCount++;
+            if (g == 4) confirmCount++;
+            if (g != 5 && o.optBoolean("delegable", false)) delegableCount++;
         }
-        summaryView.setText("남은 일 " + remaining + "개 · 오늘 " + NoteStore.dateLabel(0) + " " + todayCount + "개"
-                + (groups.get(5).isEmpty() ? "" : " · 완료 " + groups.get(5).size() + "개"));
+        StringBuilder sum = new StringBuilder("남은 일 " + remaining + "개 · 오늘 " + NoteStore.dateLabel(0) + " " + todayCount + "개");
+        if (confirmCount > 0) sum.append(" · ⚠️ 확인 필요 ").append(confirmCount).append("개");
+        if (delegableCount > 0) sum.append(" · 🐾 맡길 수 있음 ").append(delegableCount).append("개");
+        if (!groups.get(5).isEmpty()) sum.append(" · 완료 ").append(groups.get(5).size()).append("개");
+        summaryView.setText(sum.toString());
         boolean firstGroup = true;
         for (int g = 0; g < 6; g++) {
             if (groups.get(g).isEmpty()) continue;
-            // 그룹 사이에는 얇은 여백만 둔다(헤더 줄 없음). 첫 행에만 날짜 칩 표시.
+            // 그룹 사이에는 얇은 여백만 둔다(헤더 줄·칩 없음).
             boolean firstInGroup = true;
             for (int idx : groups.get(g)) {
-                View card = itemCard(items.optJSONObject(idx), idx, firstInGroup ? chips[g] : "");
+                View card = itemCard(items.optJSONObject(idx), idx, g);
                 if (firstInGroup && !firstGroup) {
                     LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) card.getLayoutParams();
                     lp.topMargin = dp(7);
@@ -311,12 +318,20 @@ public class MainActivity extends Activity {
         }
     }
 
-    private LinearLayout itemCard(JSONObject o, final int idx, String chipLabel) {
+    private LinearLayout itemCard(JSONObject o, final int idx, int section) {
         boolean done = o.optBoolean("done", false);
         // 처음엔 한 줄짜리 체크박스 리스트로 전반이 한눈에 보이게.
         // 항목을 누르면 디테일(마감·상태·배지·맡기기)이 펼쳐진다.
         LinearLayout row = card();
         row.setPadding(dp(6), dp(1), dp(8), dp(1));
+        // 놓치지 않게: 오늘은 파란 테두리, 확인 필요는 주황 테두리+연한 배경으로 강조
+        if (!done && (section == 0 || section == 4)) {
+            GradientDrawable emph = new GradientDrawable();
+            emph.setColor(section == 4 ? WARN_BG : Color.WHITE);
+            emph.setCornerRadius(dp(10));
+            emph.setStroke(dp(section == 4 ? 2 : 1), section == 4 ? WARN_BORDER : ACCENT_LIGHT);
+            row.setBackground(emph);
+        }
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -327,21 +342,6 @@ public class MainActivity extends Activity {
         cb.setPadding(0, 0, 0, 0);
         cb.setOnCheckedChangeListener((v, checked) -> toggleDone(idx, checked));
         top.addView(cb);
-        // 날짜 칩 자리(고정 폭): 그룹 첫 행에만 "오늘/내일/이후" 등을 표시해
-        // 헤더 줄 없이 구분하고, 나머지 행은 비워 제목 시작선을 맞춘다.
-        TextView chip = text(chipLabel, 9.5f, ACCENT, true);
-        chip.setGravity(Gravity.CENTER);
-        chip.setMaxLines(1);
-        if (!chipLabel.isEmpty()) {
-            GradientDrawable chipBg = new GradientDrawable();
-            chipBg.setColor(INPUT_BG); chipBg.setCornerRadius(dp(999));
-            chipBg.setStroke(dp(1), CARD_BORDER);
-            chip.setBackground(chipBg);
-            chip.setPadding(0, dp(2), 0, dp(2));
-        }
-        LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(dp(34), -2);
-        chipLp.rightMargin = dp(5);
-        top.addView(chip, chipLp);
         TextView tv = text(NoteStore.formatDates(o.optString("title", "")), 13.5f, done ? 0xFFAAAAAA : INK, true);
         tv.setMaxLines(1);
         tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -349,10 +349,27 @@ public class MainActivity extends Activity {
         if (done) tv.setPaintFlags(tv.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
         // 제목이 남은 폭만 차지하게 해 오른쪽 마감 배지 자리를 항상 확보
         top.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
+        // 맡길 수 있는 일은 🐾, 하부계획 진행률은 n/m으로 한 줄에서 바로 보이게
+        JSONArray stepsArr = o.optJSONArray("steps");
+        if (!done && stepsArr != null && stepsArr.length() > 0) {
+            int sd = 0;
+            for (int i = 0; i < stepsArr.length(); i++) {
+                JSONObject so = stepsArr.optJSONObject(i);
+                if (so != null && so.optBoolean("done", false)) sd++;
+            }
+            TextView prog = text(sd + "/" + stepsArr.length(), 10f, FAINT, true);
+            prog.setPadding(dp(6), 0, 0, 0);
+            top.addView(prog);
+        }
+        if (!done && o.optBoolean("delegable", false)) {
+            TextView paw = text("🐾", 11f, ACCENT, false);
+            paw.setPadding(dp(5), 0, 0, 0);
+            top.addView(paw);
+        }
         String dueBadge = dueBadgeText(o);
         TextView dueView = null;
         if (!dueBadge.isEmpty()) {
-            dueView = text(dueBadge, 10.5f, done ? FAINT : ACCENT, true);
+            dueView = text(dueBadge, 10.5f, done ? FAINT : (section == 4 ? WARN : ACCENT), true);
             dueView.setMaxLines(1);
             dueView.setEllipsize(android.text.TextUtils.TruncateAt.END);
             GradientDrawable pill = new GradientDrawable();
@@ -372,7 +389,7 @@ public class MainActivity extends Activity {
 
         LinearLayout detail = new LinearLayout(this);
         detail.setOrientation(LinearLayout.VERTICAL);
-        detail.setPadding(dp(73), dp(1), 0, dp(6));
+        detail.setPadding(dp(40), dp(1), 0, dp(6));
         detail.setVisibility(View.GONE);
         StringBuilder meta = new StringBuilder();
         String due = o.optString("due", "");
@@ -386,15 +403,88 @@ public class MainActivity extends Activity {
             mv.setLineSpacing(0, 1.25f);
             detail.addView(mv);
         }
+        if (section == 4 && !done) {
+            TextView warn = text("⚠️ 확인이 필요해요. 눌러서 비서에게 맡기거나 채팅으로 알려주세요.", 12f, WARN, true);
+            warn.setPadding(0, dp(4), 0, 0);
+            detail.addView(warn);
+        }
+        String next = o.optString("next", "");
+        if (!next.isEmpty() && !done) {
+            TextView nv = text("👉 지금 할 것: " + NoteStore.formatDates(next), 12.5f, ACCENT, true);
+            nv.setPadding(0, dp(5), 0, 0); nv.setLineSpacing(0, 1.25f);
+            detail.addView(nv);
+        }
+        // 하부계획: 에이전트가 쪼개준 하위 단계를 체크리스트로. 각 단계 체크 가능.
+        if (stepsArr != null && stepsArr.length() > 0) {
+            final TextView stepsHead = text("", 12f, INK, true);
+            stepsHead.setPadding(0, dp(7), 0, dp(1));
+            detail.addView(stepsHead);
+            final Runnable[] updHead = new Runnable[1];
+            updHead[0] = () -> {
+                JSONArray cur = NoteStore.loadItems(this).optJSONObject(idx) == null ? stepsArr
+                        : NoteStore.loadItems(this).optJSONObject(idx).optJSONArray("steps");
+                int sd = 0, tot = cur == null ? 0 : cur.length();
+                if (cur != null) for (int i = 0; i < tot; i++) {
+                    JSONObject so = cur.optJSONObject(i);
+                    if (so != null && so.optBoolean("done", false)) sd++;
+                }
+                stepsHead.setText("🪜 하부계획 " + sd + "/" + tot);
+            };
+            updHead[0].run();
+            for (int i = 0; i < stepsArr.length(); i++) {
+                final int si = i;
+                JSONObject so = stepsArr.optJSONObject(i);
+                String stitle = so != null ? so.optString("title", so.optString("t", ""))
+                        : stepsArr.optString(i, "");
+                boolean sdone = so != null && so.optBoolean("done", false);
+                LinearLayout srow = new LinearLayout(this);
+                srow.setOrientation(LinearLayout.HORIZONTAL);
+                srow.setGravity(Gravity.CENTER_VERTICAL);
+                CheckBox scb = new CheckBox(this);
+                scb.setChecked(sdone);
+                scb.setMinWidth(dp(30)); scb.setMinHeight(dp(30));
+                scb.setButtonTintList(ColorStateList.valueOf(sdone ? FAINT : ACCENT));
+                scb.setPadding(0, 0, 0, 0);
+                TextView stv = text(NoteStore.formatDates(stitle), 12.5f, sdone ? 0xFFAAAAAA : INK, false);
+                stv.setLineSpacing(0, 1.2f);
+                if (sdone) stv.setPaintFlags(stv.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
+                scb.setOnCheckedChangeListener((v, checked) -> {
+                    toggleSubstep(idx, si, checked);
+                    stv.setTextColor(checked ? 0xFFAAAAAA : INK);
+                    if (checked) stv.setPaintFlags(stv.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
+                    else stv.setPaintFlags(stv.getPaintFlags() & ~Paint.STRIKE_THRU_TEXT_FLAG);
+                    updHead[0].run();
+                });
+                srow.addView(scb);
+                srow.addView(stv, new LinearLayout.LayoutParams(0, -2, 1f));
+                detail.addView(srow);
+            }
+        }
+        String tip = o.optString("tip", o.optString("advice", ""));
+        if (!tip.isEmpty()) {
+            LinearLayout tipBox = new LinearLayout(this);
+            tipBox.setOrientation(LinearLayout.VERTICAL);
+            GradientDrawable tipBg = new GradientDrawable();
+            tipBg.setColor(INPUT_BG); tipBg.setCornerRadius(dp(8));
+            tipBox.setBackground(tipBg);
+            tipBox.setPadding(dp(9), dp(6), dp(9), dp(6));
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
+            tlp.topMargin = dp(7); tipBox.setLayoutParams(tlp);
+            TextView tv2 = text("💡 " + NoteStore.formatDates(tip), 12f, SUB, false);
+            tv2.setLineSpacing(0, 1.3f);
+            tipBox.addView(tv2);
+            detail.addView(tipBox);
+        }
         if (o.optBoolean("delegable", false) && !done) {
             Button btn = new Button(this);
             boolean asked = "맡김".equals(o.optString("status", ""));
-            btn.setText(asked ? "맡김 ✓ 비서가 처리 중" : "🐾 비서에게 맡기기");
+            btn.setText(asked ? "맡김 ✓ 비서가 처리 중" : "🐾 이건 비서가 대신 해줄게요 · 맡기기");
             btn.setTextSize(13.5f);
-            btn.setTextColor(asked ? FAINT : ACCENT);
+            btn.setTypeface(Typeface.DEFAULT_BOLD);
+            btn.setTextColor(asked ? FAINT : Color.WHITE);
             GradientDrawable btnBg = new GradientDrawable();
-            btnBg.setColor(INPUT_BG); btnBg.setCornerRadius(dp(10));
-            btnBg.setStroke(dp(1), INPUT_BORDER);
+            btnBg.setColor(asked ? INPUT_BG : ACCENT); btnBg.setCornerRadius(dp(10));
+            if (asked) btnBg.setStroke(dp(1), INPUT_BORDER);
             btn.setBackground(btnBg);
             btn.setEnabled(!asked);
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, dp(42));
@@ -414,7 +504,6 @@ public class MainActivity extends Activity {
         tv.setOnClickListener(toggle);
         chevron.setOnClickListener(toggle);
         if (dueView != null) dueView.setOnClickListener(toggle);
-        chip.setOnClickListener(toggle);
         return row;
     }
 
@@ -440,6 +529,28 @@ public class MainActivity extends Activity {
             + "\n제목: " + o.optString("title", "") + "\ndone: " + checked + "\n";
         NoteStore.writeDownload(this, "done-" + now + ".txt", body);
         refreshList();
+    }
+    private void toggleSubstep(int idx, int stepIdx, boolean checked) {
+        JSONArray items = NoteStore.loadItems(this);
+        JSONObject o = items.optJSONObject(idx); if (o == null) return;
+        JSONArray steps = o.optJSONArray("steps"); if (steps == null) return;
+        try {
+            JSONObject so = steps.optJSONObject(stepIdx);
+            if (so == null) {
+                so = new JSONObject();
+                so.put("title", steps.optString(stepIdx, ""));
+                steps.put(stepIdx, so);
+            }
+            so.put("done", checked);
+        } catch (Exception ignored) {}
+        NoteStore.saveItems(this, items);
+        long now = System.currentTimeMillis();
+        JSONObject so2 = steps.optJSONObject(stepIdx);
+        String body = "작성시각: " + stamp(now) + " ("+java.util.TimeZone.getDefault().getID()+")\n종류: substep\nid: "
+            + o.optString("id", "") + "\n제목: " + o.optString("title", "")
+            + "\n단계: " + (so2 == null ? "" : so2.optString("title", ""))
+            + "\nstepIndex: " + stepIdx + "\ndone: " + checked + "\n";
+        NoteStore.writeDownload(this, "substep-" + now + ".txt", body);
     }
     private void requestItem(int idx) {
         JSONArray items = NoteStore.loadItems(this);

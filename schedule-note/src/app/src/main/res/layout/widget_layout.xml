@@ -14,9 +14,6 @@
         android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="3dp">
         <TextView android:id="@+id/widget_check1" android:layout_width="24dp" android:layout_height="wrap_content"
             android:text="☐" android:textSize="14sp" android:textColor="#2563EB" android:gravity="left|center_vertical"/>
-        <TextView android:id="@+id/widget_chip1" android:layout_width="32dp" android:layout_height="wrap_content"
-            android:text="" android:textSize="10sp" android:textStyle="bold" android:textColor="#2563EB"
-            android:gravity="center" android:maxLines="1" android:layout_marginRight="2dp"/>
         <TextView android:id="@+id/widget_item1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:textSize="12sp" android:textColor="#17233B" android:maxLines="1" android:ellipsize="end" android:paddingLeft="2dp"/>
         <TextView android:id="@+id/widget_due1" android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -26,9 +23,6 @@
         android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="2dp">
         <TextView android:id="@+id/widget_check2" android:layout_width="24dp" android:layout_height="wrap_content"
             android:text="☐" android:textSize="14sp" android:textColor="#2563EB" android:gravity="left|center_vertical"/>
-        <TextView android:id="@+id/widget_chip2" android:layout_width="32dp" android:layout_height="wrap_content"
-            android:text="" android:textSize="10sp" android:textStyle="bold" android:textColor="#2563EB"
-            android:gravity="center" android:maxLines="1" android:layout_marginRight="2dp"/>
         <TextView android:id="@+id/widget_item2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:textSize="12sp" android:textColor="#17233B" android:maxLines="1" android:ellipsize="end" android:paddingLeft="2dp"/>
         <TextView android:id="@+id/widget_due2" android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -38,9 +32,6 @@
         android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="2dp">
         <TextView android:id="@+id/widget_check3" android:layout_width="24dp" android:layout_height="wrap_content"
             android:text="☐" android:textSize="14sp" android:textColor="#2563EB" android:gravity="left|center_vertical"/>
-        <TextView android:id="@+id/widget_chip3" android:layout_width="32dp" android:layout_height="wrap_content"
-            android:text="" android:textSize="10sp" android:textStyle="bold" android:textColor="#2563EB"
-            android:gravity="center" android:maxLines="1" android:layout_marginRight="2dp"/>
         <TextView android:id="@+id/widget_item3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:textSize="12sp" android:textColor="#17233B" android:maxLines="1" android:ellipsize="end" android:paddingLeft="2dp"/>
         <TextView android:id="@+id/widget_due3" android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -50,9 +41,6 @@
         android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="2dp">
         <TextView android:id="@+id/widget_check4" android:layout_width="24dp" android:layout_height="wrap_content"
             android:text="☐" android:textSize="14sp" android:textColor="#2563EB" android:gravity="left|center_vertical"/>
-        <TextView android:id="@+id/widget_chip4" android:layout_width="32dp" android:layout_height="wrap_content"
-            android:text="" android:textSize="10sp" android:textStyle="bold" android:textColor="#2563EB"
-            android:gravity="center" android:maxLines="1" android:layout_marginRight="2dp"/>
         <TextView android:id="@+id/widget_item4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:textSize="12sp" android:textColor="#17233B" android:maxLines="1" android:ellipsize="end" android:paddingLeft="2dp"/>
         <TextView android:id="@+id/widget_due4" android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -62,9 +50,6 @@
         android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="2dp">
         <TextView android:id="@+id/widget_check5" android:layout_width="24dp" android:layout_height="wrap_content"
             android:text="☐" android:textSize="14sp" android:textColor="#2563EB" android:gravity="left|center_vertical"/>
-        <TextView android:id="@+id/widget_chip5" android:layout_width="32dp" android:layout_height="wrap_content"
-            android:text="" android:textSize="10sp" android:textStyle="bold" android:textColor="#2563EB"
-            android:gravity="center" android:maxLines="1" android:layout_marginRight="2dp"/>
         <TextView android:id="@+id/widget_item5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:textSize="12sp" android:textColor="#17233B" android:maxLines="1" android:ellipsize="end" android:paddingLeft="2dp"/>
         <TextView android:id="@+id/widget_due5" android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -74,9 +59,6 @@
         android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="2dp">
         <TextView android:id="@+id/widget_check6" android:layout_width="24dp" android:layout_height="wrap_content"
             android:text="☐" android:textSize="14sp" android:textColor="#2563EB" android:gravity="left|center_vertical"/>
-        <TextView android:id="@+id/widget_chip6" android:layout_width="32dp" android:layout_height="wrap_content"
-            android:text="" android:textSize="10sp" android:textStyle="bold" android:textColor="#2563EB"
-            android:gravity="center" android:maxLines="1" android:layout_marginRight="2dp"/>
         <TextView android:id="@+id/widget_item6" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:textSize="12sp" android:textColor="#17233B" android:maxLines="1" android:ellipsize="end" android:paddingLeft="2dp"/>
         <TextView android:id="@+id/widget_due6" android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -86,9 +68,6 @@
         android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="2dp">
         <TextView android:id="@+id/widget_check7" android:layout_width="24dp" android:layout_height="wrap_content"
             android:text="☐" android:textSize="14sp" android:textColor="#2563EB" android:gravity="left|center_vertical"/>
-        <TextView android:id="@+id/widget_chip7" android:layout_width="32dp" android:layout_height="wrap_content"
-            android:text="" android:textSize="10sp" android:textStyle="bold" android:textColor="#2563EB"
-            android:gravity="center" android:maxLines="1" android:layout_marginRight="2dp"/>
         <TextView android:id="@+id/widget_item7" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:textSize="12sp" android:textColor="#17233B" android:maxLines="1" android:ellipsize="end" android:paddingLeft="2dp"/>
         <TextView android:id="@+id/widget_due7" android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -98,9 +77,6 @@
         android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="2dp">
         <TextView android:id="@+id/widget_check8" android:layout_width="24dp" android:layout_height="wrap_content"
             android:text="☐" android:textSize="14sp" android:textColor="#2563EB" android:gravity="left|center_vertical"/>
-        <TextView android:id="@+id/widget_chip8" android:layout_width="32dp" android:layout_height="wrap_content"
-            android:text="" android:textSize="10sp" android:textStyle="bold" android:textColor="#2563EB"
-            android:gravity="center" android:maxLines="1" android:layout_marginRight="2dp"/>
         <TextView android:id="@+id/widget_item8" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
             android:textSize="12sp" android:textColor="#17233B" android:maxLines="1" android:ellipsize="end" android:paddingLeft="2dp"/>
         <TextView android:id="@+id/widget_due8" android:layout_width="wrap_content" android:layout_height="wrap_content"
