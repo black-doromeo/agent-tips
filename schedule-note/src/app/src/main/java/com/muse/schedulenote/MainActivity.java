@@ -122,7 +122,7 @@ public class MainActivity extends Activity {
         });
         titleRow.addView(manageBtn, new LinearLayout.LayoutParams(-2, dp(28)));
         root.addView(titleRow, new LinearLayout.LayoutParams(-1, dp(32)));
-        subView = text("아래 입력창에 막 적어주세요. AI 비서가 읽고 캘린더·체크리스트에 정리할게요.", 10.5f, SUB, false);
+        subView = text("아래 입력창에 막 적어주세요.\nAI 비서가 읽고 캘린더·체크리스트에 정리할게요.", 10.5f, SUB, false);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(-1, -2);
         subLp.topMargin = dp(4);
         root.addView(subView, subLp);
