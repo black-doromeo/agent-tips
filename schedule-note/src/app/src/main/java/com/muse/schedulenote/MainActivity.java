@@ -633,8 +633,17 @@ public class MainActivity extends Activity {
 
         LinearLayout detail = new LinearLayout(this);
         detail.setOrientation(LinearLayout.VERTICAL);
-        detail.setPadding(dp(36), dp(4), 0, dp(8));
+        detail.setPadding(dp(32), dp(2), 0, dp(8));
         detail.setVisibility(View.GONE);
+        // 펼침 시에도 상단 행은 짧은 제목 한 줄 그대로 유지한다(행 높이 고정이라
+        // 긴 전체 제목으로 바꾸면 줄바꿈이 넘쳐 체크박스·배지 정렬이 깨진다).
+        // 전체 제목은 디테일 첫 줄에 자연스럽게 줄바꿈해 보여준다.
+        if (!fullTitle.equals(shortTitle)) {
+            TextView ft = text(fullTitle, 12.5f, done ? 0xFFAAAAAA : INK, true);
+            LinearLayout.LayoutParams ftp = new LinearLayout.LayoutParams(-1, -2);
+            ftp.bottomMargin = dp(4);
+            detail.addView(ft, ftp);
+        }
         StringBuilder meta = new StringBuilder();
         String due = o.optString("due", "");
         if (!due.isEmpty()) meta.append("⏰ ").append(NoteStore.dueFull(due));
@@ -643,24 +652,24 @@ public class MainActivity extends Activity {
         String status = o.optString("status", "");
         if (!status.isEmpty()) { if (meta.length() > 0) meta.append("\n"); meta.append("상태: ").append(NoteStore.formatDates(status)); }
         if (meta.length() > 0) {
-            TextView mv = text(meta.toString(), 12f, done ? 0xFFBBBBBB : SUB, false);
+            TextView mv = text(meta.toString(), 11.5f, done ? 0xFFBBBBBB : SUB, false);
             detail.addView(mv);
         }
         if (section == 4 && !done) {
-            TextView warn = text("⚠️ 확인이 필요해요. 눌러서 비서에게 맡기거나 채팅으로 알려주세요.", 12f, WARN, true);
-            warn.setPadding(0, dp(4), 0, 0);
+            TextView warn = text("⚠️ 확인이 필요해요. 눌러서 비서에게 맡기거나 채팅으로 알려주세요.", 11.5f, WARN, true);
+            warn.setPadding(0, dp(6), 0, 0);
             detail.addView(warn);
         }
         String next = o.optString("next", "");
         if (!next.isEmpty() && !done) {
-            TextView nv = text("👉 지금 할 것: " + NoteStore.formatDates(next), 12.5f, ACCENT, true);
-            nv.setPadding(0, dp(8), 0, 0);
+            TextView nv = text("👉 지금 할 것: " + NoteStore.formatDates(next), 12f, ACCENT, true);
+            nv.setPadding(0, dp(6), 0, 0);
             detail.addView(nv);
         }
         // 하부계획: 에이전트가 쪼개준 하위 단계를 체크리스트로. 각 단계 체크 가능.
         if (stepsArr != null && stepsArr.length() > 0) {
-            final TextView stepsHead = text("", 12f, INK, true);
-            stepsHead.setPadding(0, dp(8), 0, dp(4));
+            final TextView stepsHead = text("", 11.5f, INK, true);
+            stepsHead.setPadding(0, dp(6), 0, dp(2));
             detail.addView(stepsHead);
             final Runnable[] updHead = new Runnable[1];
             updHead[0] = () -> {
@@ -685,10 +694,10 @@ public class MainActivity extends Activity {
                 srow.setGravity(Gravity.CENTER_VERTICAL);
                 CheckBox scb = new CheckBox(this);
                 scb.setChecked(sdone);
-                scb.setMinWidth(dp(30)); scb.setMinHeight(dp(32));
+                scb.setMinWidth(dp(28)); scb.setMinHeight(dp(28));
                 scb.setButtonTintList(ColorStateList.valueOf(sdone ? FAINT : ACCENT));
                 scb.setPadding(0, 0, 0, 0);
-                TextView stv = text(NoteStore.formatDates(stitle), 12.5f, sdone ? 0xFFAAAAAA : INK, false);
+                TextView stv = text(NoteStore.formatDates(stitle), 12f, sdone ? 0xFFAAAAAA : INK, false);
                 if (sdone) stv.setPaintFlags(stv.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
                 scb.setOnCheckedChangeListener((v, checked) -> {
                     toggleSubstep(idx, si, checked);
@@ -698,7 +707,7 @@ public class MainActivity extends Activity {
                     updHead[0].run();
                 });
                 stv.setGravity(Gravity.CENTER_VERTICAL);
-                srow.addView(scb, new LinearLayout.LayoutParams(dp(30), dp(32)));
+                srow.addView(scb, new LinearLayout.LayoutParams(dp(28), dp(28)));
                 srow.addView(stv, new LinearLayout.LayoutParams(0, -2, 1f));
                 detail.addView(srow, new LinearLayout.LayoutParams(-1, -2));
             }
@@ -710,10 +719,10 @@ public class MainActivity extends Activity {
             GradientDrawable tipBg = new GradientDrawable();
             tipBg.setColor(INPUT_BG); tipBg.setCornerRadius(dp(8));
             tipBox.setBackground(tipBg);
-            tipBox.setPadding(dp(9), dp(6), dp(9), dp(6));
+            tipBox.setPadding(dp(8), dp(6), dp(8), dp(6));
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
-            tlp.topMargin = dp(8); tipBox.setLayoutParams(tlp);
-            TextView tv2 = text("💡 " + NoteStore.formatDates(tip), 12f, SUB, false);
+            tlp.topMargin = dp(6); tipBox.setLayoutParams(tlp);
+            TextView tv2 = text("💡 " + NoteStore.formatDates(tip), 11.5f, SUB, false);
             tipBox.addView(tv2);
             detail.addView(tipBox);
         }
@@ -731,8 +740,8 @@ public class MainActivity extends Activity {
             btn.setEnabled(!asked);
             btn.setIncludeFontPadding(false); btn.setMinWidth(0); btn.setMinHeight(0);
             btn.setPadding(0, 0, 0, 0); btn.setStateListAnimator(null);
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, dp(40));
-            blp.topMargin = dp(12);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, dp(38));
+            blp.topMargin = dp(8);
             btn.setLayoutParams(blp);
             btn.setOnClickListener(v -> requestItem(idx));
             detail.addView(btn);
@@ -741,8 +750,7 @@ public class MainActivity extends Activity {
         View.OnClickListener toggle = v -> {
             boolean open = detail.getVisibility() != View.VISIBLE;
             detail.setVisibility(open ? View.VISIBLE : View.GONE);
-            tv.setMaxLines(open ? 3 : 1);
-            tv.setText(open ? fullTitle : shortTitle);
+            // 상단 행(체크박스·짧은 제목·진행률·배지)은 펼침 여부와 무관하게 고정
             chevron.setText(open ? "▴" : "▾");
         };
         top.setOnClickListener(toggle);
