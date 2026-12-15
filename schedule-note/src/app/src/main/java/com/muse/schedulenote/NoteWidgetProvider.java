@@ -21,6 +21,7 @@ public class NoteWidgetProvider extends AppWidgetProvider {
     private static final int[] CHECKS = {R.id.widget_check1,R.id.widget_check2,R.id.widget_check3,R.id.widget_check4,R.id.widget_check5,R.id.widget_check6,R.id.widget_check7,R.id.widget_check8};
     private static final int[] ITEMS = {R.id.widget_item1,R.id.widget_item2,R.id.widget_item3,R.id.widget_item4,R.id.widget_item5,R.id.widget_item6,R.id.widget_item7,R.id.widget_item8};
     private static final int[] DUES = {R.id.widget_due1,R.id.widget_due2,R.id.widget_due3,R.id.widget_due4,R.id.widget_due5,R.id.widget_due6,R.id.widget_due7,R.id.widget_due8};
+    private static final int[] CHIPS = {R.id.widget_chip1,R.id.widget_chip2,R.id.widget_chip3,R.id.widget_chip4,R.id.widget_chip5,R.id.widget_chip6,R.id.widget_chip7,R.id.widget_chip8};
     private static final int MAX_ROWS = 8;
     public static final String ACTION_TOGGLE = "com.muse.schedulenote.TOGGLE";
 
@@ -60,23 +61,23 @@ public class NoteWidgetProvider extends AppWidgetProvider {
             if (o != null && !o.optBoolean("done", false)) remaining++;
         }
 
-        // day 필드 기준 오늘/내일/이후 구분, 라벨 행 삽입
-        java.util.List<Object> display = new java.util.ArrayList<>();
+        // day 필드 기준 오늘/내일/이후 구분. 이모지 헤더 행은 없애고,
+        // 그룹 첫 행에만 작은 날짜 칩(오늘/내일/이후)을 표시한다.
+        java.util.List<JSONObject> display = new java.util.ArrayList<>();
+        java.util.List<String> displayChips = new java.util.ArrayList<>();
         String[] dayKeys = {"today", "tomorrow", "later"};
-        String[] dayLabels = {"☀️ 오늘 " + NoteStore.dateLabel(0),
-                "🌅 내일 " + NoteStore.dateLabel(1), "🗓️ 이후"};
+        String[] dayChips = {"오늘", "내일", "이후"};
         for (int d = 0; d < dayKeys.length; d++) {
-            java.util.List<JSONObject> group = new java.util.ArrayList<>();
+            boolean firstInGroup = true;
             for (int i = 0; i < items.length(); i++) {
                 JSONObject o = items.optJSONObject(i);
                 if (o == null) continue;
                 String day = o.optString("day", "today");
                 if (!day.equals("tomorrow") && !day.equals("later")) day = "today";
-                if (day.equals(dayKeys[d])) group.add(o);
-            }
-            if (!group.isEmpty()) {
-                display.add(dayLabels[d]);
-                display.addAll(group);
+                if (!day.equals(dayKeys[d])) continue;
+                display.add(o);
+                displayChips.add(firstInGroup ? dayChips[d] : "");
+                firstInGroup = false;
             }
         }
         for (int id : ids) {
@@ -129,21 +130,7 @@ public class NoteWidgetProvider extends AppWidgetProvider {
 
             for (int r = 0; r < MAX_ROWS; r++) {
                 if (r < itemRows) {
-                    Object entry = display.get(r);
-                    if (entry instanceof String) {
-                        rv.setViewVisibility(ROWS[r], View.VISIBLE);
-                        if (Build.VERSION.SDK_INT >= 31) {
-                            rv.setViewLayoutWidth(CHECKS[r], 0f, TypedValue.COMPLEX_UNIT_DIP);
-                            rv.setViewLayoutHeight(ROWS[r], rowH + extraPerRow, TypedValue.COMPLEX_UNIT_DIP);
-                        }
-                        rv.setTextViewText(CHECKS[r], "");
-                        rv.setTextViewText(ITEMS[r], (String) entry);
-                        rv.setTextViewTextSize(ITEMS[r], TypedValue.COMPLEX_UNIT_SP, fontSp - 1);
-                        rv.setTextColor(ITEMS[r], Color.parseColor("#2563EB"));
-                        rv.setTextViewText(DUES[r], "");
-                        continue;
-                    }
-                    JSONObject o = (JSONObject) entry;
+                    JSONObject o = display.get(r);
                     rowItemIds[r] = o.optString("id", "");
                     boolean done = o.optBoolean("done", false);
                     String due = hideDue ? "" : NoteStore.dueShort(o);
@@ -153,7 +140,7 @@ public class NoteWidgetProvider extends AppWidgetProvider {
                     // 한 줄에 들어갈 제목 글자수 계산:
                     // 위젯너비 - 좌우여백32 - 체크박스24 - 마감배지폭 - 간격8
                     float dueWidth = due.isEmpty() ? 0 : NoteStore.textWidthDp(due, effDueSp) + 8;
-                    float budget = widthDp - 26 - 24 - dueWidth;
+                    float budget = widthDp - 26 - 24 - 34 - dueWidth; // 날짜 칩 자리 포함
                     String title = NoteStore.fitText(NoteStore.shortTitle(o), budget, effSp);
                     rv.setViewVisibility(ROWS[r], View.VISIBLE);
                     if (Build.VERSION.SDK_INT >= 31) {
@@ -163,6 +150,9 @@ public class NoteWidgetProvider extends AppWidgetProvider {
                     rv.setTextViewText(CHECKS[r], done ? "☑" : "☐");
                     rv.setTextViewTextSize(CHECKS[r], TypedValue.COMPLEX_UNIT_SP, fontSp + 1);
                     rv.setTextColor(CHECKS[r], Color.parseColor(done ? "#A8B8CC" : "#2563EB"));
+                    rv.setTextViewText(CHIPS[r], displayChips.get(r));
+                    rv.setTextViewTextSize(CHIPS[r], TypedValue.COMPLEX_UNIT_SP, Math.max(9f, fontSp - 2.5f));
+                    rv.setTextColor(CHIPS[r], Color.parseColor("#2563EB"));
                     if (done) {
                         SpannableString ss = new SpannableString(title);
                         ss.setSpan(new StrikethroughSpan(), 0, ss.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -180,6 +170,7 @@ public class NoteWidgetProvider extends AppWidgetProvider {
                     if (Build.VERSION.SDK_INT >= 31)
                         rv.setViewLayoutWidth(CHECKS[r], 0f, TypedValue.COMPLEX_UNIT_DIP);
                     rv.setTextViewText(CHECKS[r], "");
+                    rv.setTextViewText(CHIPS[r], "");
                     rv.setTextViewText(ITEMS[r], "… 외 " + (display.size() - itemRows) + "개");
                     rv.setTextViewTextSize(ITEMS[r], TypedValue.COMPLEX_UNIT_SP, fontSp);
                     rv.setTextColor(ITEMS[r], Color.parseColor("#7C93B8"));
@@ -189,6 +180,7 @@ public class NoteWidgetProvider extends AppWidgetProvider {
                 } else if (items.length() == 0 && r == 0) {
                     rv.setViewVisibility(ROWS[r], View.VISIBLE);
                     rv.setTextViewText(CHECKS[r], "☐");
+                    rv.setTextViewText(CHIPS[r], "");
                     rv.setTextViewText(ITEMS[r], "탭해서 일정 적기");
                     rv.setTextViewTextSize(ITEMS[r], TypedValue.COMPLEX_UNIT_SP, fontSp);
                     rv.setTextColor(ITEMS[r], Color.parseColor("#7C93B8"));

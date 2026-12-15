@@ -279,7 +279,8 @@ public class MainActivity extends Activity {
             listBox.addView(text("아직 체크리스트가 없어요. 아래 입력창에 막 적어 맡기면 정리해서 보여드릴게요.", 12.5f, FAINT, false));
             return;
         }
-        String[] names = {"☀️ 오늘 " + NoteStore.dateLabel(0), "🌅 내일 " + NoteStore.dateLabel(1), "🗓️ 이후", "🕐 시간 미정", "❓ 확인 필요", "✔ 완료"};
+        // 이모지 섹션 헤더 줄은 없앤다. 구분은 그룹 첫 행의 작은 날짜 칩 + 오른쪽 마감 배지로.
+        String[] chips = {"오늘", "내일", "이후", "미정", "확인", "완료"};
         List<List<Integer>> groups = new ArrayList<>();
         for (int g = 0; g < 6; g++) groups.add(new ArrayList<>());
         int remaining = 0, todayCount = 0;
@@ -295,16 +296,22 @@ public class MainActivity extends Activity {
         boolean firstGroup = true;
         for (int g = 0; g < 6; g++) {
             if (groups.get(g).isEmpty()) continue;
-            TextView h = text(names[g] + "  " + groups.get(g).size() + "개", 12f, ACCENT, true);
-            // 섹션 간격 통일: 첫 섹션만 위 여백 없이, 이후는 카드와 같은 리듬으로
-            h.setPadding(0, dp(firstGroup ? 0 : 9), 0, dp(4));
+            // 그룹 사이에는 얇은 여백만 둔다(헤더 줄 없음). 첫 행에만 날짜 칩 표시.
+            boolean firstInGroup = true;
+            for (int idx : groups.get(g)) {
+                View card = itemCard(items.optJSONObject(idx), idx, firstInGroup ? chips[g] : "");
+                if (firstInGroup && !firstGroup) {
+                    LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) card.getLayoutParams();
+                    lp.topMargin = dp(7);
+                }
+                firstInGroup = false;
+                listBox.addView(card);
+            }
             firstGroup = false;
-            listBox.addView(h);
-            for (int idx : groups.get(g)) listBox.addView(itemCard(items.optJSONObject(idx), idx));
         }
     }
 
-    private LinearLayout itemCard(JSONObject o, final int idx) {
+    private LinearLayout itemCard(JSONObject o, final int idx, String chipLabel) {
         boolean done = o.optBoolean("done", false);
         // 처음엔 한 줄짜리 체크박스 리스트로 전반이 한눈에 보이게.
         // 항목을 누르면 디테일(마감·상태·배지·맡기기)이 펼쳐진다.
@@ -320,6 +327,21 @@ public class MainActivity extends Activity {
         cb.setPadding(0, 0, 0, 0);
         cb.setOnCheckedChangeListener((v, checked) -> toggleDone(idx, checked));
         top.addView(cb);
+        // 날짜 칩 자리(고정 폭): 그룹 첫 행에만 "오늘/내일/이후" 등을 표시해
+        // 헤더 줄 없이 구분하고, 나머지 행은 비워 제목 시작선을 맞춘다.
+        TextView chip = text(chipLabel, 9.5f, ACCENT, true);
+        chip.setGravity(Gravity.CENTER);
+        chip.setMaxLines(1);
+        if (!chipLabel.isEmpty()) {
+            GradientDrawable chipBg = new GradientDrawable();
+            chipBg.setColor(INPUT_BG); chipBg.setCornerRadius(dp(999));
+            chipBg.setStroke(dp(1), CARD_BORDER);
+            chip.setBackground(chipBg);
+            chip.setPadding(0, dp(2), 0, dp(2));
+        }
+        LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(dp(34), -2);
+        chipLp.rightMargin = dp(5);
+        top.addView(chip, chipLp);
         TextView tv = text(NoteStore.formatDates(o.optString("title", "")), 13.5f, done ? 0xFFAAAAAA : INK, true);
         tv.setMaxLines(1);
         tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -350,7 +372,7 @@ public class MainActivity extends Activity {
 
         LinearLayout detail = new LinearLayout(this);
         detail.setOrientation(LinearLayout.VERTICAL);
-        detail.setPadding(dp(34), dp(1), 0, dp(6));
+        detail.setPadding(dp(73), dp(1), 0, dp(6));
         detail.setVisibility(View.GONE);
         StringBuilder meta = new StringBuilder();
         String due = o.optString("due", "");
@@ -392,6 +414,7 @@ public class MainActivity extends Activity {
         tv.setOnClickListener(toggle);
         chevron.setOnClickListener(toggle);
         if (dueView != null) dueView.setOnClickListener(toggle);
+        chip.setOnClickListener(toggle);
         return row;
     }
 
