@@ -97,19 +97,20 @@ public class MainActivity extends Activity {
         LinearLayout titleRow = new LinearLayout(this);
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        titleView = text("툭!", 19, ACCENT, true);
+        titleView = text("툭!", 16, ACCENT, true);
         titleRow.addView(titleView, new LinearLayout.LayoutParams(0, -2, 1f));
         // 삭제는 실수 방지를 위해 이 버튼으로 여는 별도 정리 탭에서만 가능
         Button manageBtn = new Button(this);
         manageBtn.setText("🗑 정리");
-        manageBtn.setTextSize(12f);
+        manageBtn.setTextSize(10.5f);
         manageBtn.setTextColor(SUB);
         GradientDrawable mbBg = new GradientDrawable();
         mbBg.setColor(Color.WHITE); mbBg.setCornerRadius(dp(999));
         mbBg.setStroke(dp(1), CARD_BORDER);
         manageBtn.setBackground(mbBg);
-        manageBtn.setPadding(dp(12), dp(4), dp(12), dp(4));
-        manageBtn.setMinHeight(dp(34));
+        manageBtn.setPadding(dp(9), dp(2), dp(9), dp(2));
+        manageBtn.setMinHeight(dp(28));
+        manageBtn.setMinWidth(0);
         manageBtn.setOnClickListener(v -> {
             manageMode = !manageMode;
             manageBtn.setText(manageMode ? "✕ 닫기" : "🗑 정리");
@@ -117,8 +118,8 @@ public class MainActivity extends Activity {
         });
         titleRow.addView(manageBtn);
         root.addView(titleRow);
-        subView = text("아래 입력창에 막 적어주세요. AI 비서가 읽고 캘린더·체크리스트에 정리할게요.", 11.5f, SUB, false);
-        subView.setPadding(0, dp(2), 0, dp(4));
+        subView = text("아래 입력창에 막 적어주세요. AI 비서가 읽고 캘린더·체크리스트에 정리할게요.", 10.5f, SUB, false);
+        subView.setPadding(0, dp(1), 0, dp(3));
         root.addView(subView);
 
         // 처리 중 표식: 입력 직후부터 정리 완료까지 위에 떠서 무반응으로 보이지 않게
@@ -135,7 +136,7 @@ public class MainActivity extends Activity {
         TextView listTitle = sectionHeader("✅ 체크리스트");
         listTitle.setPadding(0, dp(4), 0, dp(0));
         root.addView(listTitle);
-        summaryView = text("", 11.5f, SUB, false);
+        summaryView = text("", 10.5f, SUB, false);
         summaryView.setPadding(0, dp(1), 0, dp(4));
         root.addView(summaryView);
         listBox = new LinearLayout(this);
@@ -143,10 +144,10 @@ public class MainActivity extends Activity {
         root.addView(listBox);
 
         TextView recentTitle = sectionHeader("🕘 최근 맡긴 내용");
-        recentTitle.setPadding(0, dp(10), 0, dp(3));
+        recentTitle.setPadding(0, dp(8), 0, dp(2));
         root.addView(recentTitle);
-        recentView = text("", 12f, 0xFF334155, false);
-        recentView.setLineSpacing(0, 1.25f);
+        recentView = text("", 10.5f, 0xFF334155, false);
+        recentView.setLineSpacing(0, 1.2f);
         root.addView(recentView);
 
         scrollView = new ScrollView(this);
@@ -253,7 +254,7 @@ public class MainActivity extends Activity {
     /** 키보드 높이 비율(0~1)에 따라 헤더를 부드럽게 접어 목록 공간을 확보한다. */
     private void applyImeFraction(int imeBottom) {
         float f = Math.max(0f, Math.min(1f, imeBottom / (float) dp(280)));
-        if (titleView != null) titleView.setTextSize(19f - 3f * f);
+        if (titleView != null) titleView.setTextSize(16f - 2f * f);
         if (subView != null) {
             if (subFullHeight < 0 && subView.getHeight() > 0) subFullHeight = subView.getHeight();
             subView.setAlpha(1f - f);
@@ -459,7 +460,7 @@ public class MainActivity extends Activity {
         return t;
     }
     private TextView sectionHeader(String s) {
-        TextView t = text(s, 14.5f, ACCENT, true);
+        TextView t = text(s, 13f, ACCENT, true);
         t.setPadding(0, 0, 0, dp(4));
         return t;
     }
@@ -558,12 +559,14 @@ public class MainActivity extends Activity {
         top.setGravity(Gravity.CENTER_VERTICAL);
         CheckBox cb = new CheckBox(this);
         cb.setChecked(done);
-        cb.setMinWidth(dp(34)); cb.setMinHeight(dp(34));
+        cb.setMinWidth(dp(30)); cb.setMinHeight(dp(30));
         cb.setButtonTintList(ColorStateList.valueOf(done ? FAINT : ACCENT));
         cb.setPadding(0, 0, 0, 0);
         cb.setOnCheckedChangeListener((v, checked) -> toggleDone(idx, checked));
         top.addView(cb);
-        TextView tv = text(NoteStore.formatDates(o.optString("title", "")), 13.5f, done ? 0xFFAAAAAA : INK, true);
+        final String fullTitle = NoteStore.formatDates(o.optString("title", ""));
+        final String shortTitle = NoteStore.formatDates(NoteStore.shortTitle(o));
+        TextView tv = text(shortTitle, 13f, done ? 0xFFAAAAAA : INK, true);
         tv.setMaxLines(1);
         tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
         tv.setPadding(dp(2), 0, 0, 0);
@@ -578,39 +581,39 @@ public class MainActivity extends Activity {
                 JSONObject so = stepsArr.optJSONObject(i);
                 if (so != null && so.optBoolean("done", false)) sd++;
             }
-            TextView prog = text(sd + "/" + stepsArr.length(), 10f, FAINT, true);
-            prog.setPadding(dp(6), 0, 0, 0);
+            TextView prog = text(sd + "/" + stepsArr.length(), 9f, FAINT, true);
+            prog.setPadding(dp(4), 0, 0, 0);
             top.addView(prog);
         }
         if (!done && o.optBoolean("delegable", false)) {
-            TextView paw = text("🐾", 11f, ACCENT, false);
-            paw.setPadding(dp(5), 0, 0, 0);
+            TextView paw = text("🐾", 9.5f, ACCENT, false);
+            paw.setPadding(dp(3), 0, 0, 0);
             top.addView(paw);
         }
         String dueBadge = dueBadgeText(o);
         TextView dueView = null;
         if (!dueBadge.isEmpty()) {
-            dueView = text(dueBadge, 10.5f, done ? FAINT : (section == 4 ? WARN : ACCENT), true);
+            dueView = text(dueBadge, 9.5f, done ? FAINT : (section == 4 ? WARN : ACCENT), true);
             dueView.setMaxLines(1);
             dueView.setEllipsize(android.text.TextUtils.TruncateAt.END);
             GradientDrawable pill = new GradientDrawable();
             pill.setColor(INPUT_BG); pill.setCornerRadius(dp(999));
             pill.setStroke(dp(1), CARD_BORDER);
             dueView.setBackground(pill);
-            dueView.setPadding(dp(7), dp(2), dp(7), dp(2));
+            dueView.setPadding(dp(5), dp(1), dp(5), dp(1));
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-2, -2);
-            dlp.leftMargin = dp(8);
+            dlp.leftMargin = dp(6);
             top.addView(dueView, dlp);
         }
-        TextView chevron = text("▾", 12, ACCENT_LIGHT, false);
+        TextView chevron = text("▾", 10, ACCENT_LIGHT, false);
         chevron.setGravity(Gravity.CENTER);
-        chevron.setPadding(dp(4), 0, 0, 0);
-        top.addView(chevron, new LinearLayout.LayoutParams(dp(16), -2));
+        chevron.setPadding(dp(2), 0, 0, 0);
+        top.addView(chevron, new LinearLayout.LayoutParams(dp(13), -2));
         row.addView(top);
 
         LinearLayout detail = new LinearLayout(this);
         detail.setOrientation(LinearLayout.VERTICAL);
-        detail.setPadding(dp(40), dp(1), 0, dp(6));
+        detail.setPadding(dp(36), dp(1), 0, dp(6));
         detail.setVisibility(View.GONE);
         StringBuilder meta = new StringBuilder();
         String due = o.optString("due", "");
@@ -719,6 +722,7 @@ public class MainActivity extends Activity {
             boolean open = detail.getVisibility() != View.VISIBLE;
             detail.setVisibility(open ? View.VISIBLE : View.GONE);
             tv.setMaxLines(open ? 3 : 1);
+            tv.setText(open ? fullTitle : shortTitle);
             chevron.setText(open ? "▴" : "▾");
         };
         top.setOnClickListener(toggle);
@@ -734,10 +738,10 @@ public class MainActivity extends Activity {
         if (d.isEmpty()) return "";
         float budget = Math.min(118f, getResources().getDisplayMetrics().widthPixels
                 / getResources().getDisplayMetrics().density * 0.36f);
-        if (NoteStore.textWidthDp(d, 10.5f) <= budget) return d;
+        if (NoteStore.textWidthDp(d, 9.5f) <= budget) return d;
         String noWeekday = d.replaceAll("\\([일월화수목금토]\\)", "");
-        if (NoteStore.textWidthDp(noWeekday, 10.5f) <= budget) return noWeekday;
-        return NoteStore.fitText(noWeekday, budget, 10.5f);
+        if (NoteStore.textWidthDp(noWeekday, 9.5f) <= budget) return noWeekday;
+        return NoteStore.fitText(noWeekday, budget, 9.5f);
     }
 
     private void toggleDone(int idx, boolean checked) {

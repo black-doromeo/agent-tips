@@ -93,15 +93,15 @@ public class NoteWidgetProvider extends AppWidgetProvider {
             if (fontScale <= 0) fontScale = 1f;
             fontScale = Math.max(0.85f, Math.min(1.4f, fontScale));
             float baseSp;
-            if (widthDp < 220) baseSp = 11f;
-            else if (widthDp < 260) baseSp = 12f;
-            else if (items.length() <= 3 && widthDp >= 300) baseSp = 13.5f;
-            else if (items.length() <= 5) baseSp = 12.5f;
-            else baseSp = 12f;
+            if (widthDp < 220) baseSp = 10.5f;
+            else if (widthDp < 260) baseSp = 11.5f;
+            else if (items.length() <= 3 && widthDp >= 300) baseSp = 12.5f;
+            else if (items.length() <= 5) baseSp = 12f;
+            else baseSp = 11.5f;
             // 표시 크기 상한 = baseSp*1.15, 하한 = baseSp*0.9
             float effSp = Math.max(baseSp * 0.9f, Math.min(baseSp * 1.15f, baseSp * fontScale));
             float fontSp = effSp / fontScale;
-            float dueSp = Math.max(10f, fontSp - 2f);
+            float dueSp = Math.max(9f, fontSp - 2.5f);
             float effDueSp = dueSp * fontScale;
             // 좁은 위젯에서는 마감 배지를 줄이거나 숨겨 제목 자리를 지킨다
             boolean hideDue = widthDp < 200;
