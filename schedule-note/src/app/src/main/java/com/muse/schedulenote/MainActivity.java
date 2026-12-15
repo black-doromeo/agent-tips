@@ -178,13 +178,18 @@ public class MainActivity extends Activity {
                     if (scrollView != null) scrollView.scrollTo(0, savedScrollY);
                 }
             });
-            WindowInsetsController ctl = getWindow().getInsetsController();
-            if (ctl != null) ctl.setSystemBarsAppearance(
-                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
-                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
-            getWindow().setStatusBarColor(BG);
         }
         setContentView(screen);
+        if (Build.VERSION.SDK_INT >= 30) {
+            // getInsetsController()는 setContentView 전(DecorView 없음)에 부르면 NPE 크래시
+            try {
+                WindowInsetsController ctl = getWindow().getInsetsController();
+                if (ctl != null) ctl.setSystemBarsAppearance(
+                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
+                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+            } catch (Exception ignored) {}
+            getWindow().setStatusBarColor(BG);
+        }
         if (Build.VERSION.SDK_INT >= 30) screen.requestApplyInsets();
         refreshRecent(); refreshList();
         handleQuickIntent(getIntent());
