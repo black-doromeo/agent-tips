@@ -22,6 +22,10 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.app.AlertDialog;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -45,6 +49,20 @@ public class MainActivity extends Activity {
     private ScrollView scrollView;
     private int subFullHeight = -1;
     private int savedScrollY = 0;
+    private LinearLayout pendingBox;
+    private LinearLayout manageBox;
+    private boolean manageMode = false;
+    private String lastItemsJson = "";
+    private final Handler ticker = new Handler(Looper.getMainLooper());
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            // 처리 완료(SYNC)나 체크리스트 변경이 오면 앱을 다시 열지 않아도 바로 반영
+            String cur = prefs.getString("checklist_json", "[]");
+            if (!cur.equals(lastItemsJson)) { lastItemsJson = cur; refreshList(); if (manageMode) refreshManage(); }
+            refreshPending();
+            ticker.postDelayed(this, 1000);
+        }
+    };
 
     // 앱 아이콘(흰 배경 + 파란 툭! #2563EB) 테마
     private static final int INK = 0xFF17233B;
@@ -76,11 +94,42 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(14), dp(10), dp(14), dp(8));
 
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
         titleView = text("툭!", 19, ACCENT, true);
-        root.addView(titleView);
+        titleRow.addView(titleView, new LinearLayout.LayoutParams(0, -2, 1f));
+        // 삭제는 실수 방지를 위해 이 버튼으로 여는 별도 정리 탭에서만 가능
+        Button manageBtn = new Button(this);
+        manageBtn.setText("🗑 정리");
+        manageBtn.setTextSize(12f);
+        manageBtn.setTextColor(SUB);
+        GradientDrawable mbBg = new GradientDrawable();
+        mbBg.setColor(Color.WHITE); mbBg.setCornerRadius(dp(999));
+        mbBg.setStroke(dp(1), CARD_BORDER);
+        manageBtn.setBackground(mbBg);
+        manageBtn.setPadding(dp(12), dp(4), dp(12), dp(4));
+        manageBtn.setMinHeight(dp(34));
+        manageBtn.setOnClickListener(v -> {
+            manageMode = !manageMode;
+            manageBtn.setText(manageMode ? "✕ 닫기" : "🗑 정리");
+            refreshManage();
+        });
+        titleRow.addView(manageBtn);
+        root.addView(titleRow);
         subView = text("아래 입력창에 막 적어주세요. AI 비서가 읽고 캘린더·체크리스트에 정리할게요.", 11.5f, SUB, false);
         subView.setPadding(0, dp(2), 0, dp(4));
         root.addView(subView);
+
+        // 처리 중 표식: 입력 직후부터 정리 완료까지 위에 떠서 무반응으로 보이지 않게
+        pendingBox = new LinearLayout(this);
+        pendingBox.setOrientation(LinearLayout.VERTICAL);
+        root.addView(pendingBox);
+        // 정리(삭제) 탭: 별도 버튼을 눌렀을 때만 열린다
+        manageBox = new LinearLayout(this);
+        manageBox.setOrientation(LinearLayout.VERTICAL);
+        manageBox.setVisibility(View.GONE);
+        root.addView(manageBox);
 
         // 체크리스트 섹션 (상단)
         TextView listTitle = sectionHeader("✅ 체크리스트");
@@ -194,7 +243,8 @@ public class MainActivity extends Activity {
             getWindow().setStatusBarColor(BG);
         }
         if (Build.VERSION.SDK_INT >= 30) screen.requestApplyInsets();
-        refreshRecent(); refreshList();
+        lastItemsJson = prefs.getString("checklist_json", "[]");
+        refreshRecent(); refreshList(); refreshPending();
         handleQuickIntent(getIntent());
         // 진입 시(위젯 탭 포함) 키보드를 자동으로 띄우지 않는다.
         // 체크리스트가 먼저 보이고, 하단 입력창을 눌렀을 때만 키보드가 올라온다.
@@ -224,10 +274,181 @@ public class MainActivity extends Activity {
 
     private void handleQuickIntent(Intent intent) {
         // 위젯에서 들어와도 키보드는 자동으로 띄우지 않는다(체크리스트 먼저).
-        // quickMode는 맡긴 뒤 홈으로 돌아가는 동작에만 쓴다.
+        // 입력 후에도 앱에 머문다(바탕화면으로 나가지 않음).
         quickMode = intent != null && intent.getBooleanExtra("quick_capture", false);
     }
-    @Override protected void onResume() { super.onResume(); if (listBox != null) { refreshList(); refreshRecent(); } }
+    @Override protected void onResume() {
+        super.onResume();
+        if (listBox != null) { refreshList(); refreshRecent(); refreshPending(); if (manageMode) refreshManage(); }
+        ticker.removeCallbacks(tick); ticker.post(tick);
+    }
+    @Override protected void onPause() { super.onPause(); ticker.removeCallbacks(tick); }
+
+    // ---------- 처리 중 표식 ----------
+    private JSONArray loadPending() {
+        try { return new JSONArray(prefs.getString("pending_json", "[]")); }
+        catch (Exception e) { return new JSONArray(); }
+    }
+    private void savePending(JSONArray a) { prefs.edit().putString("pending_json", a.toString()).apply(); }
+
+    private void refreshPending() {
+        if (pendingBox == null) return;
+        pendingBox.removeAllViews();
+        long now = System.currentTimeMillis();
+        JSONArray pending = loadPending();
+        for (int i = 0; i < pending.length(); i++) {
+            JSONObject o = pending.optJSONObject(i); if (o == null) continue;
+            long ts = o.optLong("ts", now);
+            long sec = Math.max(0, (now - ts) / 1000);
+            String elapsed = sec < 60 ? sec + "초" : (sec / 60) + "분 " + (sec % 60) + "초";
+            LinearLayout banner = new LinearLayout(this);
+            banner.setOrientation(LinearLayout.HORIZONTAL);
+            banner.setGravity(Gravity.CENTER_VERTICAL);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(INPUT_BG); bg.setCornerRadius(dp(10));
+            bg.setStroke(dp(1), INPUT_BORDER);
+            banner.setBackground(bg);
+            banner.setPadding(dp(10), dp(8), dp(10), dp(8));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, -2);
+            blp.topMargin = dp(4); blp.bottomMargin = dp(2);
+            banner.setLayoutParams(blp);
+            ProgressBar spinner = new ProgressBar(this);
+            spinner.setIndeterminate(true);
+            banner.addView(spinner, new LinearLayout.LayoutParams(dp(22), dp(22)));
+            String guide = sec > 180
+                    ? "조금 오래 걸리고 있어요. 계속 이러면 채팅으로 알려주세요."
+                    : "보통 1분 안팎이면 아래 체크리스트에 정리돼요.";
+            TextView tv = text("⏳ 처리 중 · " + elapsed + "\n" + o.optString("text", "") + "\n" + guide,
+                    12f, ACCENT, true);
+            tv.setLineSpacing(0, 1.25f);
+            tv.setPadding(dp(8), 0, 0, 0);
+            banner.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
+            pendingBox.addView(banner);
+        }
+        // 정리 완료 배너(최근 1분 이내) — 처리 중 표식이 사라지는 것과 함께 완료를 알린다
+        long doneTs = prefs.getLong("done_banner_ts", 0);
+        String doneMsg = prefs.getString("done_banner_msg", "");
+        if (doneTs > 0 && now - doneTs < 60000 && !doneMsg.isEmpty()) {
+            TextView dv = text("✅ 정리 완료 — 아래 체크리스트에 반영됐어요.", 12f, 0xFF15803D, true);
+            GradientDrawable dbg = new GradientDrawable();
+            dbg.setColor(0xFFF0FDF4); dbg.setCornerRadius(dp(10));
+            dbg.setStroke(dp(1), 0xFFBBF7D0);
+            dv.setBackground(dbg);
+            dv.setPadding(dp(10), dp(8), dp(10), dp(8));
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-1, -2);
+            dlp.topMargin = dp(4); dlp.bottomMargin = dp(2);
+            dv.setLayoutParams(dlp);
+            pendingBox.addView(dv);
+        }
+        pendingBox.setVisibility(pendingBox.getChildCount() > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    // ---------- 정리(삭제) 탭 ----------
+    private void refreshManage() {
+        if (manageBox == null) return;
+        manageBox.setVisibility(manageMode ? View.VISIBLE : View.GONE);
+        if (!manageMode) return;
+        manageBox.removeAllViews();
+        TextView head = text("🗑 정리 탭 — 삭제할 항목을 고르세요. 삭제하면 비서 목록에서도 지워져요.", 12.5f, WARN, true);
+        head.setPadding(0, dp(8), 0, dp(4));
+        head.setLineSpacing(0, 1.25f);
+        manageBox.addView(head);
+        JSONArray items = NoteStore.loadItems(this);
+        if (items.length() == 0) manageBox.addView(text("삭제할 체크리스트 항목이 없어요.", 12f, FAINT, false));
+        for (int i = 0; i < items.length(); i++) {
+            final int idx = i;
+            JSONObject o = items.optJSONObject(i); if (o == null) continue;
+            LinearLayout row = card();
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            TextView tv = text(NoteStore.formatDates(o.optString("title", "")), 13f, INK, false);
+            tv.setMaxLines(2);
+            row.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
+            Button del = deleteButton();
+            del.setOnClickListener(v -> confirmDeleteItem(idx));
+            row.addView(del);
+            manageBox.addView(row);
+        }
+        JSONArray pending = loadPending();
+        if (pending.length() > 0) {
+            TextView ph = text("처리 중인 입력", 12.5f, ACCENT, true);
+            ph.setPadding(0, dp(8), 0, dp(4));
+            manageBox.addView(ph);
+            for (int i = 0; i < pending.length(); i++) {
+                final int pi = i;
+                JSONObject o = pending.optJSONObject(i); if (o == null) continue;
+                LinearLayout row = card();
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                TextView tv = text("⏳ " + o.optString("text", ""), 13f, INK, false);
+                tv.setMaxLines(2);
+                row.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
+                Button del = deleteButton();
+                del.setOnClickListener(v -> new AlertDialog.Builder(this)
+                        .setTitle("처리 중인 입력을 지울까요?")
+                        .setMessage(o.optString("text", ""))
+                        .setNegativeButton("취소", null)
+                        .setPositiveButton("삭제", (d, w) -> deletePending(pi))
+                        .show());
+                row.addView(del);
+                manageBox.addView(row);
+            }
+        }
+    }
+    private Button deleteButton() {
+        Button del = new Button(this);
+        del.setText("삭제");
+        del.setTextSize(12.5f);
+        del.setTextColor(Color.WHITE);
+        del.setTypeface(Typeface.DEFAULT_BOLD);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFFDC2626); bg.setCornerRadius(dp(8));
+        del.setBackground(bg);
+        del.setMinHeight(dp(38));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(64), dp(38));
+        lp.leftMargin = dp(8);
+        del.setLayoutParams(lp);
+        return del;
+    }
+    private void confirmDeleteItem(int idx) {
+        JSONArray items = NoteStore.loadItems(this);
+        JSONObject o = items.optJSONObject(idx); if (o == null) return;
+        new AlertDialog.Builder(this)
+                .setTitle("이 항목을 삭제할까요?")
+                .setMessage(NoteStore.formatDates(o.optString("title", "")) + "\n비서 목록·체크리스트에서 함께 지워집니다.")
+                .setNegativeButton("취소", null)
+                .setPositiveButton("삭제", (d, w) -> deleteItem(idx))
+                .show();
+    }
+    private void deleteItem(int idx) {
+        JSONArray items = NoteStore.loadItems(this);
+        JSONObject o = items.optJSONObject(idx); if (o == null) return;
+        JSONArray kept = new JSONArray();
+        for (int i = 0; i < items.length(); i++) if (i != idx) kept.put(items.optJSONObject(i));
+        NoteStore.saveItems(this, kept);
+        lastItemsJson = kept.toString();
+        long now = System.currentTimeMillis();
+        String body = "작성시각: " + stamp(now) + " (" + java.util.TimeZone.getDefault().getID()
+                + ")\n종류: delete\nid: " + o.optString("id", "")
+                + "\n제목: " + o.optString("title", "") + "\n요청: 이 항목을 목록에서 삭제해주세요.\n";
+        NoteStore.writeDownload(this, "delete-" + now + ".txt", body);
+        Toast.makeText(this, "삭제했어요.", Toast.LENGTH_SHORT).show();
+        refreshList(); refreshManage();
+    }
+    private void deletePending(int pi) {
+        JSONArray pending = loadPending();
+        JSONObject o = pending.optJSONObject(pi); if (o == null) return;
+        JSONArray kept = new JSONArray();
+        for (int i = 0; i < pending.length(); i++) if (i != pi) kept.put(pending.optJSONObject(i));
+        savePending(kept);
+        long now = System.currentTimeMillis();
+        String body = "작성시각: " + stamp(now) + " (" + java.util.TimeZone.getDefault().getID()
+                + ")\n종류: delete\nentryTs: " + o.optLong("ts", 0)
+                + "\n제목: " + o.optString("text", "") + "\n요청: 이 입력은 취소/삭제해주세요. 아직 처리 전이면 처리하지 마세요.\n";
+        NoteStore.writeDownload(this, "delete-" + now + ".txt", body);
+        Toast.makeText(this, "삭제했어요.", Toast.LENGTH_SHORT).show();
+        refreshPending(); refreshManage();
+    }
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
     private String stamp(long t) { return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.KOREA).format(new Date(t)); }
@@ -584,10 +805,19 @@ public class MainActivity extends Activity {
         for (int i = 0; i < Math.min(lines.length, 4); i++) sb.append("\n").append(lines[i]);
         prefs.edit().putString("recent", sb.toString()).putString("draft", "")
             .putString("widget_status", stamp(now).substring(5, 16) + " 맡김 · 처리 대기").apply();
-        input.setText(""); refreshRecent();
-        Toast.makeText(this, "맡겼어요! 비서가 정리해서 체크리스트에 넣을게요.", Toast.LENGTH_LONG).show();
+        // 처리 중 표식을 즉시 띄운다(완료 SYNC가 오면 사라지고 완료 배너가 뜬다)
+        try {
+            JSONArray pending = loadPending();
+            JSONObject po = new JSONObject();
+            po.put("ts", now);
+            po.put("text", first);
+            pending.put(po);
+            savePending(pending);
+        } catch (Exception ignored) {}
+        input.setText(""); refreshRecent(); refreshPending();
+        if (scrollView != null) scrollView.post(() -> scrollView.smoothScrollTo(0, 0));
+        Toast.makeText(this, "맡겼어요! 처리 중 표시가 위에 떴어요. 보통 1분 안팎이면 정리돼요.", Toast.LENGTH_LONG).show();
         NoteStore.updateWidgets(this);
-        // 빠른 적기로 들어온 경우 맡긴 뒤 바로 홈으로 돌아간다(떠오른 생각만 던지고 끝).
-        if (quickMode) finish();
+        // 입력 후에도 앱에 머문다. 바탕화면으로 나가지 않고 처리 과정을 보여준다.
     }
 }

@@ -15,6 +15,7 @@
 | `request-<epochms>.txt` | 체크리스트 항목의 "비서에게 맡기기"를 누를 때 | `종류: request`, `id:`, `제목:`, `마감:`, `배지:`, `요청:` 줄들 |
 | `done-<epochms>.txt` | 체크박스를 켜고 끌 때 | `종류: done`, `id:`, `제목:`, `done: true/false` |
 | `substep-<epochms>.txt` | 하부계획 단계를 체크할 때 | `종류: substep`, `id:`, `단계:`, `stepIndex:`, `done: true/false` |
+| `delete-<epochms>.txt` | 정리 탭에서 항목/처리 중 입력을 삭제할 때 | `종류: delete`, `id:` 또는 `entryTs:`, `제목:` |
 
 에이전트는 이 폴더를 주기적으로(예: 1분) 확인하거나 파일 변경을 감시해서
 새 파일을 처리하면 됩니다. 폰 파일에 닿는 방법은 에이전트마다 다르니
@@ -47,7 +48,8 @@
 
 ```
 am broadcast -n com.muse.schedulenote/.SyncReceiver \
-  -a com.muse.schedulenote.SYNC --es items_b64 '<base64(JSON 배열)>'
+  -a com.muse.schedulenote.SYNC --es items_b64 '<base64(JSON 배열)>' \
+  --es processed '<처리한 entry 타임스탬프,쉼표구분>'
 ```
 
 항목 형식:
@@ -85,6 +87,13 @@ am broadcast -n com.muse.schedulenote/.SyncReceiver \
 - 오늘 항목은 파란 테두리, badge에 "확인 필요"가 있으면 주황 강조로
   표시되니, 놓치면 안 되는 건 badge/status로 분명히 적어주세요.
 - 할 일이 바뀔 때마다 전체 배열을 다시 보내면 됩니다(부분 갱신 없음).
+- 입력 직후 앱 위에 '처리 중' 표식(경과 시간·보통 1분 안팎 안내)이 뜹니다.
+  메모 처리가 끝나 SYNC를 보낼 때 `--es processed '<entry 타임스탬프>'`를
+  함께 실으면 표식이 사라지고 '정리 완료' 배너가 뜹니다. 빼먹으면
+  사용자는 무반응으로 느끼니 꼭 실어주세요.
+- delete 파일이 오면 해당 항목을 목록에서 지우고, 다음 SYNC에 되살리지
+  않습니다. entryTs가 있는 delete는 아직 처리 전인 입력 취소이니
+  그 entry는 처리하지 않습니다.
 
 동봉된 `sync-example.py`가 이 전송의 최소 예시입니다.
 폰에 명령을 보내는 부분만 자기 환경에 맞게 바꾸면 됩니다.
