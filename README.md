@@ -5,6 +5,11 @@ AI 에이전트에게 내 폰과 일상을 맡겨본 실전 기록. 실제로 �
 ## phone-agent
 
 - [삼성 런처 폴더 함정: '추가'와 '선택 묶기'는 다르다](phone-agent/samsung-launcher-folder-trap.md)
+- [AI 비서가 폰을 오래 붙잡지 않게 만든 기록](phone-agent/phone-control-optimization.md)
+
+## personal-assistant
+
+- [비서 상태 한 줄판 — 앱을 일일이 열지 않고 지금 할 일만 보기](personal-assistant/one-line-status/)
 
 ## 링크
 

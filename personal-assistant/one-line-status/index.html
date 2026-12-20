@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>비서 상태 한 줄판</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 24px auto; max-width: 760px; padding: 0 16px; line-height: 1.5; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  p { color: #555; margin-top: 0; }
+  .row { display: grid; grid-template-columns: 120px 1fr 1fr auto; gap: 8px; margin-bottom: 8px; }
+  input { padding: 8px; font-size: 15px; border: 1px solid #ccc; border-radius: 8px; min-width: 0; }
+  button { padding: 8px 14px; font-size: 15px; border: 1px solid #ccc; border-radius: 8px; background: #f7f7f7; cursor: pointer; }
+  .actions { display: flex; gap: 8px; margin: 14px 0; flex-wrap: wrap; }
+  pre { background: #f7f7f7; border-radius: 8px; padding: 14px; white-space: pre-wrap; min-height: 60px; }
+  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>비서 상태 한 줄판</h1>
+<p>비서 앱을 일일이 열지 말고, 지금 뭐 하면 되는지 한 줄씩만 모아 보세요.</p>
+<div id="rows"></div>
+<div class="actions">
+  <button id="add" type="button">비서 추가</button>
+  <button id="copy" type="button">한 줄 요약 복사</button>
+</div>
+<pre id="summary" aria-live="polite"></pre>
+<script>
+function buildSummary(rows) {
+  return rows
+    .filter(function (r) { return (r.name || '').trim() || (r.status || '').trim(); })
+    .map(function (r) {
+      var line = (r.name || '비서').trim() + ': ' + (r.status || '').trim();
+      if ((r.next || '').trim()) line += ' / 다음: ' + r.next.trim();
+      return line;
+    })
+    .join('\n');
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { buildSummary: buildSummary };
+}
+
+if (typeof document !== 'undefined') {
+  var KEY = 'one-line-status-rows';
+  var rowsEl = document.getElementById('rows');
+  var summaryEl = document.getElementById('summary');
+  var rows;
+  try { rows = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { rows = null; }
+  if (!rows || !rows.length) {
+    rows = [
+      { name: '비서 A', status: '자료 정리 끝', next: '결과만 확인' },
+      { name: '비서 B', status: '답장 기다리는 중', next: '내일 다시 보기' }
+    ];
+  }
+
+  function render() {
+    rowsEl.innerHTML = '';
+    rows.forEach(function (r, i) {
+      var div = document.createElement('div');
+      div.className = 'row';
+      [['name', '비서 이름'], ['status', '지금 상태 한 줄'], ['next', '다음 할 일']].forEach(function (pair) {
+        var input = document.createElement('input');
+        input.placeholder = pair[1];
+        input.value = r[pair[0]] || '';
+        input.addEventListener('input', function () {
+          rows[i][pair[0]] = input.value;
+          save();
+        });
+        div.appendChild(input);
+      });
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.textContent = '삭제';
+      del.addEventListener('click', function () {
+        rows.splice(i, 1);
+        if (!rows.length) rows.push({ name: '', status: '', next: '' });
+        save();
+        render();
+      });
+      div.appendChild(del);
+      rowsEl.appendChild(div);
+    });
+    summaryEl.textContent = buildSummary(rows) || '아직 적힌 상태가 없어요.';
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(rows)); } catch (e) {}
+    summaryEl.textContent = buildSummary(rows) || '아직 적힌 상태가 없어요.';
+  }
+
+  document.getElementById('add').addEventListener('click', function () {
+    rows.push({ name: '', status: '', next: '' });
+    save();
+    render();
+  });
+
+  document.getElementById('copy').addEventListener('click', function () {
+    var text = buildSummary(rows);
+    if (navigator.clipboard && text) navigator.clipboard.writeText(text);
+  });
+
+  render();
+}
+</script>
+</body>
+</html>
