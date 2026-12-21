@@ -10,6 +10,7 @@ AI 에이전트에게 내 폰과 일상을 맡겨본 실전 기록. 실제로 �
 ## personal-assistant
 
 - [비서 상태 한 줄판 — 앱을 일일이 열지 않고 지금 할 일만 보기](personal-assistant/one-line-status/)
+- [자동화 멈춤 감지기 — 조용히 실패하는 자동화를 알아채기](personal-assistant/automation-watchdog/)
 
 ## 링크
 
